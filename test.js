@@ -74,9 +74,23 @@ ok(/\$40 billion/.test(L.c2[0]) && /400 億/.test(L.c2[1]) && /\$4\.5 billion/.t
 // --- STATUS stays true ----------------------------------------------------------
 ok(!/No features are live|first release in preparation/i.test(L.k7[0] + L.k13[0]), 'STATUS no longer says nothing is live');
 ok(/x·y = k/.test(L.k7[0]) && /staking/.test(L.k7[0]) && /Terra/.test(L.k7[0]), 'STATUS pill names the live lessons');
-ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /Next: grilling/.test(L.k13[0]), 'STATUS names what is live (pack + Space) and what is next (grilling)');
+ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /Grilling done/.test(L.k13[0]) && /Next: the interactive pool toy/.test(L.k13[0]) && /下一步：互動 pool 玩具/.test(L.k13[1]), 'STATUS names what is live (pack + Space), grilling done, and what is next (the pool toy)');
 ok(/^Space live/.test(L.k7[0]) && /^Space 已上線/.test(L.k7[1]), 'STATUS pill names the Space');
-ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — next/.test(L.k4[0]) && /2\. Space.*已上線.*3\. Grilling——下一步/.test(L.k4[1]), 'ROADMAP: step 2 live, step 3 next');
+ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — next/.test(L.k4[0]) && /2\. Space.*已上線.*3\. Grilling——已完成.*4\. 互動 pool 玩具——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, step 4 (pool toy) next');
+
+// --- the grilling record (roadmap step 3) stays honest ---------------------------
+// Fails if: the page says grilling is done but the record is missing, a decision has no state,
+// or the record's step 4 disagrees with the page's ROADMAP.
+const grillPath = path.join(__dirname, 'GRILLING.md');
+const grill = fs.existsSync(grillPath) ? fs.readFileSync(grillPath, 'utf8') : '';
+ok(!!grill, 'GRILLING.md exists (ROADMAP says step 3 is done)');
+const decisions = [...grill.matchAll(/^- \*\*(Q\d[a-z]) — [^*]+\*\* \*\*([A-Z]+)\b/gm)];
+ok(['Q1', 'Q2', 'Q3', 'Q4'].every(q => decisions.some(d => d[1].startsWith(q))), 'GRILLING.md answers all four open questions: ' + decisions.map(d => d[1]));
+decisions.forEach(d => ok(['AUTO', 'OPEN', 'SETTLED'].includes(d[2]), 'decision ' + d[1] + ' carries a state (AUTO/OPEN/SETTLED), got ' + d[2]));
+ok(decisions.filter(d => d[2] === 'OPEN').every(d => new RegExp('\\*\\*' + d[1] + ' — [^\\n]*\\*\\*OPEN\\*\\*[^\\n]*Recommended').test(grill)),
+  'every OPEN decision states a recommended answer');
+ok(/Step 4 = \*\*the interactive pool toy\*\*/.test(grill), 'GRILLING.md step 4 matches ROADMAP step 4 (the pool toy)');
+ok(!/[0-9a-f]{40}|password|api[_-]?key/i.test(grill), 'GRILLING.md carries no secrets');
 const rs = /^Status: (.*)$/m.exec(readme);
 ok(rs && rs[1].trim() === L.k7[0], 'README status matches the page STATUS pill');
 
@@ -152,7 +166,7 @@ ok(/<section class="block" id="space">/.test(html) && /<div id="sp"><\/div>/.tes
 async function live() {
   const md5 = b => require('crypto').createHash('md5').update(b).digest('hex');
   const get = async u => { for (let i = 0; i < 3; i++) { try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'v=' + Date.now(), { cache: 'no-store' }); if (r.ok) return Buffer.from(await r.arrayBuffer()); } catch (e) {} } return null; };
-  for (const f of ['index.html', 'space.js']) {
+  for (const f of ['index.html', 'space.js', 'GRILLING.md']) {
     const body = await get('https://opendefi.dawnstudio.app/' + (f === 'index.html' ? '' : f));
     const local = md5(fs.readFileSync(path.join(__dirname, f)));
     ok(body && md5(body) === local, 'live ' + f + ' md5 ' + (body ? md5(body) : 'unreachable') + ' == repo ' + local);

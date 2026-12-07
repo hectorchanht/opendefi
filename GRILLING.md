@@ -1,0 +1,52 @@
+# OpenDeFi — roadmap step 3: grilling (2026-12-07)
+
+Stress-test of OpenDeFi's next shape before building more. Four open questions surfaced while shipping steps 1 (seed pack) and 2 (the Space). Each is mapped as a decision tree: facts first (looked up, not asked), then the decision, its state and the recommended answer.
+
+States (`test.js` checks every decision carries one):
+- **AUTO** — a reversible implementation detail; recommended answer applied, logged in agent-board `AUTO-DECISIONS.md`.
+- **OPEN** — a product, design, money or outward-facing call; it waits for the founder. The recommended answer is what an agent builds if the founder says yes.
+- **SETTLED** — already decided by the page itself (END GOAL / What it is), quoted.
+
+## Facts found (2026-12-07)
+
+- F1. DawnSci (`hectorchanht/dawnsci`, `oracle.js`) serves 25 Grade A entries. Its rules already admit "pure mathematics that `test.js` recomputes" as Grade A, next to BIPM / NIST constants. It has a CLI (`dawnsci ask`), an MCP tool (`dawnsci_ask`) and the `dawnsci.answer/v1` JSON format. It holds no DeFi entry and no *function* (every entry is a single value, not a formula you call with inputs).
+- F2. The page already settles the toy's priority: "A real interactive pool toy first, the formula as the seed, depth ladder after" (k0) and "DawnSci does every number — APY, impermanent loss, liquidation prices" (k1).
+- F3. OpenDeFi `test.js` recomputes the x·y = k worked example itself (`x0=10, y0=20000`); that is a second, private copy of the math (one owner per number is not met yet).
+- F4. `@dawn-studio/auth` v0.2.0 (`hectorchanht/dawn-auth`) is server-side: magic link + 6-digit code + Google, Cloudflare D1-backed, used by built apps (clipbin, OpenMusic). OpenDeFi is a static Pages site with no build and no Functions; syncing the Space needs a Pages Function + D1 binding + a sign-in UI — new infra, new personal data.
+- F5. `space.js` (OpenDeFi, 210 lines) and `openinsurance/space.js` (236 lines) differ in 176 diff lines after renaming the product: same pattern, already drifting. OpenHealth and OpenLaw are building their own Spaces (step 2 tickets 2026-12-06) — a third and fourth copy are on the way.
+- F6. OpenTeacher (https://openteacher.dawnstudio.app) is the teaching hall of OpenSchool; OpenDeFi links to it today and the link is live-checked weekly. No import format for an outside lesson exists yet on either side.
+- F7. `PRIMARY_HOSTS` = `uniswap.org`, `ethereum.org`, `sec.gov`. The five traps need other primary records: Aave / Compound docs (liquidation), regulators and courts (rug pulls, fake APY), the hacked protocol's own post-mortem or a government attribution (bridge hacks).
+
+## Decision tree
+
+### Q1 — The interactive pool toy
+
+- **Q1a — Where the x·y = k math lives.** **AUTO → DawnSci.** DawnSci gains a pure-math *function* entry (`xyk.swap`: given x, y and amount in/out → new reserves, price, price impact, with a 0.3% fee option), Grade A because its `test.js` recomputes it, exported from `oracle.js`. OpenDeFi loads it from `dawnsci.dawnstudio.app/oracle.js` and its `test.js` checks the page's worked example against DawnSci's function instead of its own copy (closes F3). Why: one owner per number (Platform Sync check 2); DawnSci's rules already admit pure math (F1); reversible — the function moves back if DawnSci declines DeFi.
+- **Q1b — The toy's form.** **OPEN**. Recommended: one pool (ETH / USDC, the worked example's 10 / 20,000), one drag control "how much ETH do you take out", and live readouts the learner can check against the formula — price before / after, what you pay, the gap (price impact) — plus the curve x·y = k with your point moving along it. Paper only: no wallet, no live prices. Fees off by default, one toggle for 0.3%. EN / 繁中, works at 390 px.
+- **Q1c — Live prices in the toy?** **OPEN**. Recommended: no. Historical or made-up pools only (k3: "simulation before real money"); a live feed would make the toy a trading screen.
+
+### Q2 — Trap lessons
+
+- **Q2a — Order.** **OPEN**. Recommended: 1 impermanent loss (it is the price of the pool the toy just showed; x3 already promises it), 2 fake APY (follows staking and the Terra lesson: "the yield is the risk"), 3 leverage liquidation, 4 rug pulls, 5 bridge hacks. Each trap ships with a real, sourced case, the way Terra does.
+- **Q2b — What counts as a primary source.** **OPEN** (it defines what the page's "Primary source" badge promises). Recommended: widen `PRIMARY_HOSTS` per lesson, only to (i) the protocol's own docs (`docs.aave.com`, `docs.compound.finance`), (ii) regulators and courts (`sec.gov`, `cftc.gov`, `justice.gov`, `fca.org.uk`, `sfc.hk`), (iii) a hacked protocol's own post-mortem, and (iv) government attribution (`fbi.gov`). Never news sites, never aggregators — those stay `secondary`. `test.js` keeps a negative test for each new host class.
+- **Q2c — Impermanent loss numbers.** **AUTO → DawnSci** (follows Q1a): the IL formula (`2·√r / (1 + r) − 1`) becomes a second DawnSci pure-math function; the lesson's figures are recomputed from it.
+
+### Q3 — One Dawn account and a shared Space
+
+- **Q3a — Sync the Space with one Dawn account now?** **OPEN** (new personal data, new infra, privacy promise on the page changes). Recommended: not yet. Keep the Space device-local; sync arrives fleet-wide once, not per product, after Q3b exists. Cost today: a Pages Function + D1 + sign-in UI per site (F4) for four static sites.
+- **Q3b — Make the Space a shared `@dawn-studio` module.** **AUTO → yes, as a fleet task, not inside OpenDeFi.** One plain-JS `space.js` (no build, the same storage / import / export / forget rules and seam tests), served from one origin and loaded by OpenDeFi, OpenInsurance, OpenHealth and OpenLaw, with per-product config (storage key, rows source, bridges). Why: four copies are drifting (F5); a fix to "no silent loss" today has to land four times. Filed as its own board todo; OpenDeFi switches to it when it ships.
+
+### Q4 — Who teaches back
+
+- **Q4a — Bridge depth into OpenTeacher / OpenAcademy.** **OPEN**. Recommended: OpenDeFi publishes its lessons in a machine-readable file (`lessons.json`: id, title EN / 繁中, truth label, checked date, sources, URL) generated from the page's own `<article class="lesson">` (one source); OpenTeacher imports it as a path; the Space's "I could teach this back" tick links to that OpenTeacher path with the lesson id. Depends on OpenTeacher agreeing a format (F6) — a cross-product call.
+
+## What this settles for step 4
+
+Step 4 = **the interactive pool toy** (settled by the page, F2), built on Q1a (AUTO, DawnSci owns the math). Its form (Q1b, Q1c) waits for the founder's yes on the recommendation above; nothing in step 4 needs Q2–Q4.
+
+## Platform Sync check
+
+1. Shared layer — PARTIAL, unchanged: the Space is still a private copy; Q3b files the fix.
+2. One owner per fact — PARTIAL: the worked example's math is still duplicated in `test.js`; Q1a moves it to DawnSci in step 4.
+3. Bridges named — PASS: DawnSci, OpenTeacher, OpenAcademy, OpenInsurance.
+4. Rebuildable from code — PASS: this record + README + `test.js`.
