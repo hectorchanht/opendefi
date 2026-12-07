@@ -44,9 +44,11 @@ States (`test.js` checks every decision carries one):
 
 Step 4 = **the interactive pool toy** (settled by the page, F2), built on Q1a (AUTO, DawnSci owns the math). Its form (Q1b, Q1c) waits for the founder's yes on the recommendation above; nothing in step 4 needs Q2–Q4.
 
+Step 4 shipped 2026-12-07 (dispatched as a standing order) on the recommended Q1b / Q1c: one paper ETH / USDC pool, no live prices, fee off by default with a 0.3% toggle; Q1a done — DawnSci `xyk.swap` (hectorchanht/dawnsci@f76c34e) owns the math. Q1b / Q1c stay OPEN in the founder's hands: a change there is a change to `pool.js`, not a rebuild.
+
 ## Platform Sync check
 
 1. Shared layer — PARTIAL, unchanged: the Space is still a private copy; Q3b files the fix.
-2. One owner per fact — PARTIAL: the worked example's math is still duplicated in `test.js`; Q1a moves it to DawnSci in step 4.
+2. One owner per fact — PASS for x·y = k since step 4: the page, the toy and `test.js` all take it from DawnSci `xyk.swap`.
 3. Bridges named — PASS: DawnSci, OpenTeacher, OpenAcademy, OpenInsurance.
 4. Rebuildable from code — PASS: this record + README + `test.js`.

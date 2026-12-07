@@ -26,8 +26,8 @@
     checkFirst: false,
     bridges: [
       { id: 'dawnsci', url: 'https://dawnsci.dawnstudio.app/#oracle', anchor: 'oracle', product: 'DawnSci',
-        en: 'Numbers — the number Oracle: every value with its source, or a refusal. DeFi figures (APY, impermanent loss) are not in it yet.',
-        zh: '數字——數字 Oracle：每個數值均附來源，否則拒答。DeFi 數字（APY、impermanent loss）尚未收錄。' },
+        en: 'Numbers — the number Oracle: every value with its source, or a refusal. The x·y = k math behind the pool toy lives there (xyk.swap); APY and impermanent loss are not in it yet.',
+        zh: '數字——數字 Oracle：每個數值均附來源，否則拒答。pool 玩具的 x·y = k 計算即在其中（xyk.swap）；APY、impermanent loss 尚未收錄。' },
       { id: 'openteacher', url: 'https://openteacher.dawnstudio.app/', anchor: '', product: 'OpenTeacher',
         en: 'Teachers — ask to be taught any lesson here deeper, at your own level.',
         zh: '老師——此處任何一課，均可請它按你的程度再深入教。' },

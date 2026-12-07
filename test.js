@@ -58,14 +58,42 @@ ok(lessonProblems({ label: 'official', checked: '2026-12-06', sources: ['https:/
 ok(lessonProblems({ label: 'primary', checked: '', sources: ['https://ethereum.org/staking/'] }).length > 0,
   'a lesson with no checked date is rejected');
 
-// --- numbers: the worked example is computed, not typed ------------------------
-const x0 = 10, y0 = 20000, k = x0 * y0, x1 = x0 - 1, y1 = k / x1, pay = y1 - y0;
+// --- DawnSci: the one owner of the pool math (roadmap step 4, GRILLING Q1a) -----------------
+// The x·y = k numbers come from DawnSci's Grade A function xyk.swap, loaded the way the page loads it:
+// https://dawnsci.dawnstudio.app/oracle.js (repo hectorchanht/dawnsci, recomputed there against Uniswap v2).
+// The MD5 pin turns red the moment DawnSci's copy changes, so every change there is re-read here first.
+// DAWNSCI_FILE=<path> tests against a local checkout; DAWNSCI_URL=<url> against a preview.
+const DAWNSCI_URL = 'https://dawnsci.dawnstudio.app/oracle.js';
+const DAWNSCI_MD5 = 'e4bc5a5a951d6199e79e5e5a0d07dd5a';
+function loadDawnSci() {
+  let src;
+  if (process.env.DAWNSCI_FILE) src = fs.readFileSync(process.env.DAWNSCI_FILE);
+  else src = require('child_process').execFileSync(process.execPath, ['-e',
+    'fetch(process.argv[1],{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer()}).then(b=>process.stdout.write(Buffer.from(b))).catch(e=>{console.error(e.message);process.exit(1)})',
+    (process.env.DAWNSCI_URL || DAWNSCI_URL) + '?v=' + Date.now()]);
+  const md5 = require('crypto').createHash('md5').update(src).digest('hex');
+  ok(md5 === DAWNSCI_MD5, 'DawnSci oracle.js md5 ' + md5 + ' == pinned ' + DAWNSCI_MD5);
+  const m = { exports: {} };
+  new Function('module', 'window', src.toString('utf8'))(m, undefined);
+  return m.exports;
+}
+const DS = loadDawnSci();
+const SWAP = DS.xyk && DS.xyk.swap;
+ok(typeof SWAP === 'function' && Array.isArray(DS.XYK_FEES), 'DawnSci exports xyk.swap and its fee list');
+
+// --- numbers: the worked example is DawnSci's answer, not a copy of the math -----------------
+const poolTag = (/<div id="pool-toy"[^>]*>/.exec(html) || [''])[0];
+const pAttr = k => Number((new RegExp('data-' + k + '="([^"]+)"').exec(poolTag) || [])[1]);
+const W1 = SWAP({ x: pAttr('x'), y: pAttr('y'), out: 1, fee: 0 });
 const fmt = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+ok(W1.grade === 'A', 'DawnSci answers the worked example (pool ' + pAttr('x') + ' / ' + pAttr('y') + ', take 1)');
 ['x2'].forEach(key => [0, 1].forEach(i => {
   const t = (L[key] || [])[i] || '';
-  ok(t.includes('200,000') && t.includes(fmt(y1)) && t.includes(fmt(pay)) && t.includes((y0 / x0).toLocaleString('en-US')),
-    'x·y=k worked example matches the math (' + ['EN', '繁中'][i] + '): k=' + k + ' y1=' + fmt(y1) + ' pay=' + fmt(pay));
+  ok(W1.grade === 'A' && t.includes(W1.k0.toLocaleString('en-US')) && t.includes(fmt(W1.y1)) && t.includes(fmt(W1.pay)) && t.includes(W1.priceBefore.toLocaleString('en-US')) &&
+    t.includes(pAttr('x') + ' ETH') && t.includes(pAttr('y').toLocaleString('en-US') + ' USDC'),
+    'x·y=k worked example matches DawnSci xyk.swap (' + ['EN', '繁中'][i] + '): k=' + W1.k0 + ' y1=' + fmt(W1.y1) + ' pay=' + fmt(W1.pay));
 }));
+ok(!/x0\s*\*\s*y0|k\s*\/\s*x1/.test(fs.readFileSync(__filename, 'utf8').replace(/ok\(!\/x0[^\n]*\n/, '')), 'one owner: test.js keeps no copy of the x·y = k math');
 ok(/0\.3%/.test(L.x3[0]) && /0\.3%/.test(L.x3[1]), 'Uniswap v2 fee is stated as 0.3% in both languages');
 ok(/32 ETH/.test(L.t1[0]) && /32 ETH/.test(L.t1[1]), 'staking minimum 32 ETH in both languages');
 ok(/\$40 billion/.test(L.c2[0]) && /400 億/.test(L.c2[1]) && /\$4\.5 billion/.test(L.c2[0]) && /45 億/.test(L.c2[1]),
@@ -73,10 +101,10 @@ ok(/\$40 billion/.test(L.c2[0]) && /400 億/.test(L.c2[1]) && /\$4\.5 billion/.t
 
 // --- STATUS stays true ----------------------------------------------------------
 ok(!/No features are live|first release in preparation/i.test(L.k7[0] + L.k13[0]), 'STATUS no longer says nothing is live');
-ok(/x·y = k/.test(L.k7[0]) && /staking/.test(L.k7[0]) && /Terra/.test(L.k7[0]), 'STATUS pill names the live lessons');
-ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /Grilling done/.test(L.k13[0]) && /Next: the interactive pool toy/.test(L.k13[0]) && /下一步：互動 pool 玩具/.test(L.k13[1]), 'STATUS names what is live (pack + Space), grilling done, and what is next (the pool toy)');
-ok(/^Space live/.test(L.k7[0]) && /^Space 已上線/.test(L.k7[1]), 'STATUS pill names the Space');
-ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — next/.test(L.k4[0]) && /2\. Space.*已上線.*3\. Grilling——已完成.*4\. 互動 pool 玩具——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, step 4 (pool toy) next');
+ok(/x·y = k/.test(L.k7[0]) && /DawnSci/.test(L.k7[0]) && /x·y = k/.test(L.k7[1]) && /DawnSci/.test(L.k7[1]), 'STATUS pill names what is new and live: the pool toy, numbers by DawnSci');
+ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /Grilling done/.test(L.k13[0]) && /Next: the first trap lesson/.test(L.k13[0]) && /下一步：首課陷阱/.test(L.k13[1]) && !/Not live yet:[^.]*pool toy/.test(L.k13[0]), 'STATUS names what is live (pack + Space + pool toy), grilling done, and what is next (first trap lesson)');
+ok(/^Pool toy live/.test(L.k7[0]) && /^Pool 玩具已上線/.test(L.k7[1]), 'STATUS pill names the pool toy');
+ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — next/.test(L.k4[0]) && /4\. 互動 pool 玩具——已上線.*5\. 首課陷阱——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, step 4 (pool toy) live, step 5 (first trap lesson) next');
 
 // --- the grilling record (roadmap step 3) stays honest ---------------------------
 // Fails if: the page says grilling is done but the record is missing, a decision has no state,
@@ -185,8 +213,71 @@ ok(html.includes('<script src="' + SHARED_URL + '"></script>') && html.indexOf(S
 ok(SP.KEY === 'opendefi-space-v1', 'storage key unchanged since step 2: no learner loses their Space');
 ok(!/function parse|getItem|setItem|createObjectURL/.test(spSrc), 'space.js is config only: the storage / import / export rules live in the shared module');
 ok(/getElementById\('sp'\)/.test(spSrc) && /could not load/.test(spSrc), 'if the shared module fails to load, the Space section says so');
-ok(/OpenDeFiSpace\.mount\(sp,l,OpenDeFiSpace\.lessonsFrom\(document\)/.test(html) && /mountSpace\(l\);\}/.test(html), 'page mounts the Space from its own lessons on every language switch');
+ok(/OpenDeFiSpace\.mount\(sp,l,OpenDeFiSpace\.lessonsFrom\(document\)/.test(html) && /mountSpace\(l\);mountPool\(l\);\}/.test(html), 'page mounts the Space from its own lessons on every language switch');
 ok(/<section class="block" id="space">/.test(html) && /<div id="sp"><\/div>/.test(html), 'page has the Space section (#space deep link)');
+
+// --- the pool toy (roadmap step 4): every number from DawnSci, none computed here ---------------
+// Fails if: the toy shows a number DawnSci did not return, hides a refusal or a failed load behind a number,
+// keeps its own copy of the pool math, fee or reserves, calls the network, or drifts from the worked example.
+const PL = require('./pool.js');
+const plSrc = fs.readFileSync(path.join(__dirname, 'pool.js'), 'utf8');
+const plCode = plSrc.replace(/\/\*[\s\S]*?\*\//, '');
+ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\bDA\.|posthog|localStorage|document\.cookie|import\s*\(/i.test(plCode), 'paper only: pool.js makes no network call, stores nothing, no analytics');
+ok(!/0\.003|0\.997|\b997\b|20000|20,000|\* *\(1 *- *fee|y *\* *out|k *\/ *x/.test(plCode), 'one owner: pool.js types no fee, no reserves and no x·y = k formula');
+ok(/<section class="block" id="pool">/.test(html) && poolTag && pAttr('x') > 0 && pAttr('y') > 0 && pAttr('out') === 1 && pAttr('max') < pAttr('x') && pAttr('step') > 0, 'page has the #pool section; its inputs (pool, slider) live in one place: ' + poolTag);
+ok(html.includes('<script src="' + DAWNSCI_URL + '"></script>') && html.indexOf(DAWNSCI_URL) < html.indexOf('src="/pool.js"') && html.indexOf('src="/pool.js"') < html.indexOf('const L='), 'page loads DawnSci oracle.js (by URL, never a copy), then pool.js, before its own script');
+ok(/OpenDeFiPool\.mount\(el,l,window\.DawnSciOracle,document\)/.test(html) && /could not load/.test(html), 'page mounts the toy with DawnSci on every language switch, and says so if pool.js is missing');
+const cfg = { x: pAttr('x'), y: pAttr('y'), out: pAttr('out'), max: pAttr('max'), step: pAttr('step') };
+// Sentinel: a fake DawnSci whose answers are deliberately not x·y = k. The toy must show exactly them.
+const FAKE = { XYK_FEES: [0, 0.5], calls: [], xyk: { swap: a => { FAKE.calls.push(a); return { grade: 'A', x1: 7.77, y1: 31313.13, k0: 424242, k1: 525252, pay: 1111.11, priceBefore: 3333.33, priceAfter: 5555.55, avgPrice: 6666.66, impact: 0.4444 }; } } };
+['en', 'zh'].forEach(lg => {
+  const h = PL.readoutsHTML(lg, PL.trade(FAKE, cfg, 1, false));
+  ['1,111.11', '3,333.33', '5,555.55', '6,666.66', '44.44%', '7.77', '31,313.13', '424,242', '525,252'].forEach(v => ok(h.includes(v), lg + ': toy shows DawnSci\'s ' + v + ' as given'));
+  ['2,222.22', '22,222.22', '2,000.00', '200,000', '11.11%', '9.00'].forEach(v => ok(!h.includes(v), lg + ': toy computes nothing itself (true-math ' + v + ' must not appear)'));
+});
+FAKE.calls.length = 0; PL.trade(FAKE, cfg, 2.5, true);
+ok(FAKE.calls.length === 1 && FAKE.calls[0].x === cfg.x && FAKE.calls[0].y === cfg.y && FAKE.calls[0].out === 2.5 && FAKE.calls[0].fee === 0.5, 'fee toggle passes DawnSci its own fee (XYK_FEES), slider passes out unchanged');
+FAKE.calls.length = 0; const fpts = PL.curve(FAKE, cfg, false);
+ok(fpts.length === 1 + Math.round(cfg.max / cfg.step) && fpts[0].x === cfg.x && fpts[0].y === cfg.y && fpts.slice(1).every(p => p.x === 7.77 && p.y === 31313.13), 'curve points are DawnSci\'s (x1, y1), one per slider step, from the pool start');
+// Real DawnSci through the toy: the worked example.
+const real = PL.trade(DS, cfg, 1, false);
+ok(real.grade === 'A' && PL.readoutsHTML('en', real).includes(fmt(W1.pay)) && PL.readoutsHTML('en', real).includes(fmt(W1.y1)), 'toy at the default slider shows the worked example\'s pay and new USDC pile');
+const realFee = PL.trade(DS, cfg, 1, true);
+ok(realFee.grade === 'A' && realFee.pay > real.pay && realFee.k1 > realFee.k0, 'fee on: you pay more and k grows (DawnSci)');
+const svg = PL.svgHTML('en', cfg, PL.curve(DS, cfg, false), real);
+ok(/<svg[^>]*role="img"[^>]*aria-label="[^"]+"/.test(svg) && /<path class="cv" d="M[\d. L]+"/.test(svg) && (svg.match(/<circle/g) || []).length === 2 && !/NaN|undefined/.test(svg), 'curve renders: labelled svg, one path, start + after points, no NaN');
+// No silent breakage: refusal and failed load show words, never a number.
+['en', 'zh'].forEach(lg => {
+  const rf = PL.readoutsHTML(lg, PL.trade(DS, cfg, cfg.x, false));
+  ok(rf.includes('class="pool-warn"') && rf.includes(PL.UI[lg].refused) && !/\d/.test(rf.replace(/0\.3%|x·y = k|v2/g, '')), lg + ': DawnSci refusal (take the whole pool) shown with its reason, no number');
+  const dn = PL.readoutsHTML(lg, PL.trade(null, cfg, 1, false));
+  ok(dn.includes('class="pool-warn"') && dn === '<p class="pool-warn" role="status">' + PL.UI[lg].down + '</p>', lg + ': DawnSci not loaded → the toy says so, shows nothing estimated');
+  ok(PL.svgHTML(lg, cfg, null, { down: true }) === '', lg + ': no curve without DawnSci');
+});
+ok(Object.keys(PL.UI.en).every(k => PL.UI.zh[k]) && Object.keys(PL.UI.zh).every(k => PL.UI.en[k]), 'every pool string has EN and 繁中');
+Object.keys(PL.UI.zh).forEach(k => ok(!SIMPLIFIED.test(PL.UI.zh[k]), 'pool string ' + k + ' 繁中 has no Simplified characters'));
+// mount: real DOM-shaped fake, slider and fee wired, choice kept across a language switch.
+{
+  const mk = () => { const nodes = {}; const el = { dataset: { x: String(cfg.x), y: String(cfg.y), out: '1', max: String(cfg.max), step: String(cfg.step) },
+    set innerHTML(v) { this._h = v; for (const k in nodes) delete nodes[k];
+      if (v.includes('id="pool-out"')) { nodes['#pool-out'] = { value: (/id="pool-out"[^>]*value="([^"]+)"/.exec(v) || [])[1], ev: {}, addEventListener(t, f) { this.ev[t] = f; } };
+        nodes['#pool-fee'] = { checked: / checked>/.test(v), ev: {}, addEventListener(t, f) { this.ev[t] = f; } };
+        ['#pool-outv', '#pool-read', '#pool-fig'].forEach(id => { nodes[id] = { textContent: '', innerHTML: '' }; }); } },
+    get innerHTML() { return this._h; }, querySelector: q => nodes[q] || null }; return { el, nodes }; };
+  const { el, nodes } = mk();
+  PL.mount(el, 'en', DS, null);
+  ok(nodes['#pool-read'].innerHTML.includes(fmt(W1.pay)) && nodes['#pool-outv'].textContent === '1.0 ETH' && nodes['#pool-fig'].innerHTML.includes('<svg'), 'mount: opens on the worked example with readouts and curve');
+  nodes['#pool-out'].value = '4'; nodes['#pool-out'].ev.input();
+  const r4 = SWAP({ x: cfg.x, y: cfg.y, out: 4, fee: 0 });
+  ok(nodes['#pool-read'].innerHTML.includes(fmt(r4.pay)) && nodes['#pool-outv'].textContent === '4.0 ETH', 'mount: dragging the slider re-asks DawnSci: take 4 → pay ' + fmt(r4.pay));
+  nodes['#pool-fee'].checked = true; nodes['#pool-fee'].ev.change();
+  const r4f = SWAP({ x: cfg.x, y: cfg.y, out: 4, fee: DS.XYK_FEES[DS.XYK_FEES.length - 1] });
+  ok(nodes['#pool-read'].innerHTML.includes(fmt(r4f.pay)), 'mount: fee toggle re-asks DawnSci with the 0.3% fee: pay ' + fmt(r4f.pay));
+  PL.mount(el, 'zh', DS, null);
+  ok(nodes['#pool-read'].innerHTML.includes(PL.UI.zh.pay) && nodes['#pool-read'].innerHTML.includes(fmt(r4f.pay)) && / checked>/.test(el.innerHTML) && /value="4"/.test(el.innerHTML), 'mount: language switch keeps the slider and fee choice');
+  const d2 = mk(); PL.mount(d2.el, 'zh', undefined, null);
+  ok(d2.el.innerHTML.includes(PL.UI.zh.down) && !d2.el.innerHTML.includes('pool-out'), 'mount: without DawnSci the toy shows the reason, no controls, no numbers');
+}
 
 // --- coverage burn 2026-12-07: run the page's own scripts, not just grep them ----------------
 const vm = require('vm');
@@ -327,7 +418,7 @@ knownBug(/DA\.setOptOut\(\s*(true|false|![^)]*|[a-z.]+checked)/.test(html.replac
 async function live() {
   const md5 = b => require('crypto').createHash('md5').update(b).digest('hex');
   const get = async u => { for (let i = 0; i < 3; i++) { try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'v=' + Date.now(), { cache: 'no-store' }); if (r.ok) return Buffer.from(await r.arrayBuffer()); } catch (e) {} } return null; };
-  for (const f of ['index.html', 'space.js', 'GRILLING.md']) {
+  for (const f of ['index.html', 'space.js', 'pool.js', 'GRILLING.md']) {
     const body = await get('https://opendefi.dawnstudio.app/' + (f === 'index.html' ? '' : f));
     const local = md5(fs.readFileSync(path.join(__dirname, f)));
     ok(body && md5(body) === local, 'live ' + f + ' md5 ' + (body ? md5(body) : 'unreachable') + ' == repo ' + local);
