@@ -75,7 +75,7 @@
   }
 
   // The curve: every point is DawnSci's (x1, y1) for one slider position. Pixels only below.
-  var W = 320, H = 220, PL = 46, PR = 12, PT = 14, PB = 34;
+  var W = 320, H = 230, PL = 14, PR = 14, PT = 30, PB = 34;
   function curve(D, cfg, feeOn) {
     var pts = [{ x: cfg.x, y: cfg.y }], out, r;
     for (var i = 1; ; i++) {
@@ -97,15 +97,15 @@
     return '<figure class="pool-fig"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(u.curve) + '">' +
       '<line class="ax" x1="' + PL + '" y1="' + (H - PB) + '" x2="' + (W - PR) + '" y2="' + (H - PB) + '"/>' +
       '<line class="ax" x1="' + PL + '" y1="' + PT + '" x2="' + PL + '" y2="' + (H - PB) + '"/>' +
-      '<text class="tk" x="' + (W - PR) + '" y="' + (H - 10) + '" text-anchor="end">' + esc(u.axisX) + '</text>' +
-      '<text class="tk" x="' + (PL - 6) + '" y="' + (PT + 4) + '" text-anchor="end" transform="rotate(-90 ' + (PL - 30) + ' ' + PT + ')">' + esc(u.axisY) + '</text>' +
+      '<text class="tk" x="' + (W - PR) + '" y="' + (H - 10) + '" text-anchor="end">' + esc(u.axisX) + ' →</text>' +
+      '<text class="tk" x="' + PL + '" y="' + (PT - 12) + '">↑ ' + esc(u.axisY) + '</text>' +
       '<path class="cv" d="' + d + '"/>' +
       '<line class="gd" x1="' + sx(r.x1) + '" y1="' + sy(r.y1) + '" x2="' + sx(r.x1) + '" y2="' + (H - PB) + '"/>' +
       '<line class="gd" x1="' + PL + '" y1="' + sy(r.y1) + '" x2="' + sx(r.x1) + '" y2="' + sy(r.y1) + '"/>' +
       '<circle class="p0" cx="' + sx(cfg.x) + '" cy="' + sy(cfg.y) + '" r="5"/>' +
-      '<text class="tk" x="' + sx(cfg.x) + '" y="' + (Number(sy(cfg.y)) - 10) + '" text-anchor="end">' + esc(u.start) + '</text>' +
+      '<text class="tk" x="' + (Number(sx(cfg.x)) - 10) + '" y="' + (Number(sy(cfg.y)) + 18) + '" text-anchor="end">' + esc(u.start) + '</text>' +
       '<circle class="p1" cx="' + sx(r.x1) + '" cy="' + sy(r.y1) + '" r="7"/>' +
-      '<text class="tk tk1" x="' + (Number(sx(r.x1)) + 10) + '" y="' + (Number(sy(r.y1)) + 4) + '">' + esc(u.you) + '</text>' +
+      '<text class="tk tk1" x="' + (Number(sx(r.x1)) - 12) + '" y="' + (Number(sy(r.y1)) - 10) + '" text-anchor="end">' + esc(u.you) + '</text>' +
       '</svg><figcaption>' + esc(u.curve) + '</figcaption></figure>';
   }
 
