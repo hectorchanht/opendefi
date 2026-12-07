@@ -7,9 +7,9 @@ Status: Space live — your private home for the seed pack: x·y = k, staking, a
 
 ## Files
 - `index.html` — the page (EN / 繁中; `?lang=zh` keeps 繁中 in the URL; each lesson has its own `#id`; the Space is at `#space`).
-- `space.js` — the Space (roadmap step 2, OpenDeFi's founding home): tick off each lesson, keep notes. Reads lesson ids and headings from the page's own `<article class="lesson">` elements (no second copy); stores only in this browser (`localStorage` key `opendefi-space-v1`); no network call, no analytics, no numbers; download / load a JSON copy; forget wipes it. Same shape as OpenInsurance's Space (`openinsurance.dawnstudio.app/#space`).
+- `space.js` — the Space (roadmap step 2, OpenDeFi's founding home): tick off each lesson, keep notes. Reads lesson ids and headings from the page's own `<article class="lesson">` elements (no second copy); stores only in this browser (`localStorage` key `opendefi-space-v1`); no network call, no analytics, no numbers; download / load a JSON copy; forget wipes it. The Space itself is the shared Dawn Space module (`https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js`, repo dawn-studio, its rules owned by `lib/dawn-space/v1/dawn-space.test.js`), the same one OpenInsurance's Space runs on; this file is only OpenDeFi's config (key, rows, bridges, strings).
 - `GRILLING.md` — roadmap step 3: the four open questions, facts found, each decision with its state (AUTO / OPEN / SETTLED) and recommended answer. `test.js` checks every decision has a state and that step 4 matches the page ROADMAP.
-- `test.js` — `node test.js` (offline). Must pass before any push (CI runs it on every push; push to `main` deploys). `node test.js --live` also checks that the deployed `index.html` and `space.js` match the repo by MD5 and that every Space bridge resolves on the live sibling site (CI runs that weekly).
+- `test.js` — `node test.js` (fetches the shared Dawn Space module and fails unless its MD5 equals the pin in `SHARED_MD5`; `DAWN_SPACE_FILE=<path>` uses a local copy instead). Must pass before any push (CI runs it on every push; push to `main` deploys). `node test.js --live` also checks that the deployed `index.html` and `space.js` match the repo by MD5 and that every Space bridge resolves on the live sibling site (CI runs that weekly).
 
 ## Rules the tests enforce
 - Every lesson is an `<article class="lesson">` with a truth label (`primary` / `secondary` / `unverified`), a `data-checked` date and https sources.
@@ -22,6 +22,6 @@ Status: Space live — your private home for the seed pack: x·y = k, staking, a
 - One source: `space.js` holds no lesson id or heading; rows come from the page's lessons.
 - Private: `space.js` makes no network call and has no analytics hook; its markup carries no `data-cta`.
 - No numbers: the Space types and computes none. Numbers come from code or DawnSci with provenance.
-- No silent loss: a malformed import is refused whole with a reason; entries for a lesson no longer published are kept and counted; blocked storage is detected and the page says so.
+- No silent loss: a malformed import is refused whole with a reason; entries for a lesson no longer published are kept and counted; blocked storage is detected and the page says so; a stored Space that cannot be read is never overwritten by the next tick.
 - Bridges: DawnSci (`#oracle`, numbers), OpenTeacher and OpenAcademy (teachers), OpenInsurance's Space (the sibling Space).
-- Not yet: one Dawn account (`@dawn-studio/auth`) to sync the Space across devices — named, not built. No shared `@dawn-studio` Space module exists yet; `space.js` mirrors OpenInsurance's.
+- Not yet: one Dawn account (`@dawn-studio/auth`) to sync the Space across devices — named, not built. The Space runs on the one shared Dawn Space module, loaded by URL (never a copy) with its MD5 pinned in `test.js`; if it cannot load, the Space section says so.

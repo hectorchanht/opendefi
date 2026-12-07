@@ -104,6 +104,26 @@ ok(/\.get\('lang'\)==='zh'/.test(html) && /history\.replaceState/.test(html), 'l
 ok(fs.existsSync(path.join(__dirname, 'og.png')), 'og.png exists');
 ok(/rel="canonical" href="https:\/\/opendefi\.dawnstudio\.app\/"/.test(html), 'canonical link present');
 
+// --- the shared Dawn Space module: load the exact pinned bytes, or fail loudly ---------------
+// The Space is https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js (repo dawn-studio). This pin turns red
+// the moment the shared copy changes, so every change there is re-read here before it is called fine.
+// DAWN_SPACE_FILE=<path> tests against a local checkout; DAWN_SPACE_URL=<url> against a preview.
+const SHARED_URL = 'https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js';
+const SHARED_MD5 = '49692b9e6639cc562293aa41bde9fea5';
+function loadShared() {
+  let src;
+  if (process.env.DAWN_SPACE_FILE) src = fs.readFileSync(process.env.DAWN_SPACE_FILE);
+  else src = require('child_process').execFileSync(process.execPath, ['-e',
+    'fetch(process.argv[1],{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer()}).then(b=>process.stdout.write(Buffer.from(b))).catch(e=>{console.error(e.message);process.exit(1)})',
+    (process.env.DAWN_SPACE_URL || SHARED_URL) + '?v=' + Date.now()]);
+  const md5 = require('crypto').createHash('md5').update(src).digest('hex');
+  ok(md5 === SHARED_MD5, 'shared Dawn Space md5 ' + md5 + ' == pinned ' + SHARED_MD5);
+  const m = { exports: {} };
+  new Function('module', 'window', src.toString('utf8'))(m, undefined);
+  return m.exports;
+}
+global.DawnSpace = loadShared();
+
 // --- the Space (roadmap step 2) ---------------------------------------------------------
 const SP = require('./space.js');
 const spSrc = fs.readFileSync(path.join(__dirname, 'space.js'), 'utf8');
@@ -136,7 +156,9 @@ ok(orph && SP.progress(orph, packIds).orphans === 1 && orph.progress['retired-le
 const mem = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, m }; };
 const lsm = mem(); const store = SP.store(lsm);
 ok(store.persistent && store.save(st) && JSON.stringify(SP.store(lsm).load()) === JSON.stringify(st), 'store saves and reloads');
-lsm.m[SP.KEY] = '{corrupt'; ok(JSON.stringify(SP.store(lsm).load()) === JSON.stringify(SP.empty()), 'corrupt storage loads an empty Space, never throws');
+lsm.m[SP.KEY] = '{corrupt'; const cs = SP.store(lsm); ok(JSON.stringify(cs.load()) === JSON.stringify(SP.empty()) && cs.bad, 'corrupt storage loads an empty Space, flagged, never throws');
+ok(cs.save(SP.setDone(SP.empty(), packIds[0], true)) === false && lsm.m[SP.KEY] === '{corrupt', 'no silent loss: a tick never overwrites unreadable stored data');
+ok(SP.renderHTML('en', SP.empty(), pack(0), { persistent: true, bad: true }).includes('sp-bad'), 'the page says when the stored Space could not be read');
 store.clear(); ok(!(SP.KEY in lsm.m), 'forget erases the stored Space');
 const dead = SP.store({ getItem() { throw new Error('x'); }, setItem() { throw new Error('blocked'); }, removeItem() {} });
 ok(!dead.persistent && dead.save(st) === false && JSON.stringify(dead.load()) === JSON.stringify(SP.empty()), 'blocked storage is detected, not silently assumed');
@@ -159,6 +181,10 @@ SP.BRIDGES.forEach(b => ok(b.en && b.zh && !SIMPLIFIED.test(b.zh) && /^https:\/\
 ok(['DawnSci', 'OpenTeacher', 'OpenAcademy'].every(p => SP.BRIDGES.some(b => b.product === p)), 'bridges named: DawnSci for numbers, OpenTeacher / OpenAcademy for teachers');
 // page wiring
 ok(/<script src="\/space\.js"><\/script>/.test(html) && html.indexOf('/space.js') < html.indexOf('const L='), 'page loads space.js before its own script');
+ok(html.includes('<script src="' + SHARED_URL + '"></script>') && html.indexOf(SHARED_URL) < html.indexOf('src="/space.js"'), 'page loads the one shared Dawn Space module (by URL, never a copy) before space.js');
+ok(SP.KEY === 'opendefi-space-v1', 'storage key unchanged since step 2: no learner loses their Space');
+ok(!/function parse|getItem|setItem|createObjectURL/.test(spSrc), 'space.js is config only: the storage / import / export rules live in the shared module');
+ok(/getElementById\('sp'\)/.test(spSrc) && /could not load/.test(spSrc), 'if the shared module fails to load, the Space section says so');
 ok(/OpenDeFiSpace\.mount\(sp,l,OpenDeFiSpace\.lessonsFrom\(document\)/.test(html) && /mountSpace\(l\);\}/.test(html), 'page mounts the Space from its own lessons on every language switch');
 ok(/<section class="block" id="space">/.test(html) && /<div id="sp"><\/div>/.test(html), 'page has the Space section (#space deep link)');
 
@@ -171,6 +197,7 @@ async function live() {
     const local = md5(fs.readFileSync(path.join(__dirname, f)));
     ok(body && md5(body) === local, 'live ' + f + ' md5 ' + (body ? md5(body) : 'unreachable') + ' == repo ' + local);
   }
+  { const b = await get(SHARED_URL); ok(b && md5(b) === SHARED_MD5, 'live shared Dawn Space md5 ' + (b ? md5(b) : 'unreachable') + ' == pinned ' + SHARED_MD5); }
   for (const b of SP.BRIDGES) {
     const body = await get(b.url.split('#')[0]);
     ok(body && (!b.anchor || body.toString('utf8').includes('id="' + b.anchor + '"')), 'live bridge ' + b.id + ' resolves' + (b.anchor ? ' with #' + b.anchor : '') + ': ' + b.url);
