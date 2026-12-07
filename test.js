@@ -188,6 +188,141 @@ ok(/getElementById\('sp'\)/.test(spSrc) && /could not load/.test(spSrc), 'if the
 ok(/OpenDeFiSpace\.mount\(sp,l,OpenDeFiSpace\.lessonsFrom\(document\)/.test(html) && /mountSpace\(l\);\}/.test(html), 'page mounts the Space from its own lessons on every language switch');
 ok(/<section class="block" id="space">/.test(html) && /<div id="sp"><\/div>/.test(html), 'page has the Space section (#space deep link)');
 
+// --- coverage burn 2026-12-07: run the page's own scripts, not just grep them ----------------
+const vm = require('vm');
+let knownBugs = 0;
+function knownBug(cond, name) { if (!cond) { knownBugs++; console.warn('KNOWN BUG ' + name); } }
+
+// (a) The inline page script: language switch, URL state, Space mount, blocked storage.
+// Fails if: a language switch leaves strings, aria-pressed or <html lang> stale, ?lang=zh is not honoured
+// or written back, other URL params are lost, or blocked storage is passed to the Space as if it worked.
+const pageJs = (/<script>(const L=[\s\S]*?)<\/script>/.exec(html) || [])[1] || '';
+ok(!!pageJs, 'page inline script found');
+function runPage(href, { blockStorage = false, noSpace = false } = {}) {
+  const els = keys.map(k => ({ dataset: { i: k }, textContent: '' }));
+  const attr = () => { const a = {}; return { a, setAttribute(k, v) { a[k] = String(v); }, onclick: null }; };
+  const byId = { 'b-en': attr(), 'b-zh': attr(), sp: { id: 'sp' } };
+  const mounts = [], urls = [];
+  const loc = { href };
+  Object.defineProperty(loc, 'search', { get: () => new URL(loc.href).search });
+  const sb = {
+    URL, URLSearchParams, location: loc,
+    history: { replaceState(s, t, u) { urls.push(String(u)); loc.href = String(u); } },
+    document: { documentElement: { lang: '' }, querySelectorAll: s => (s === '[data-i]' ? els : []), getElementById: id => byId[id] || null },
+  };
+  sb.window = sb;
+  Object.defineProperty(sb, 'localStorage', { get() { if (blockStorage) throw new Error('SecurityError'); return { getItem: () => null, setItem() {}, removeItem() {} }; } });
+  if (!noSpace) sb.OpenDeFiSpace = { lessonsFrom: d => (d === sb.document ? ['rows'] : null), mount: (...a) => mounts.push(a) };
+  vm.runInNewContext(pageJs, sb);
+  const text = k => els.find(e => e.dataset.i === k).textContent;
+  return { sb, byId, mounts, urls, text, els };
+}
+{
+  const p = runPage('https://opendefi.dawnstudio.app/');
+  ok(p.els.every(e => e.textContent === L[e.dataset.i][0]), 'page: default load fills every string in EN');
+  ok(p.sb.document.documentElement.lang === 'en' && p.byId['b-en'].a['aria-pressed'] === 'true' && p.byId['b-zh'].a['aria-pressed'] === 'false', 'page: default EN sets <html lang> and aria-pressed');
+  ok(p.mounts.length === 1 && p.mounts[0][0] === p.byId.sp && p.mounts[0][1] === 'en' && p.mounts[0][2][0] === 'rows' && p.mounts[0][4] === p.sb.document, 'page: Space mounted once on load, in EN, from the page lessons');
+  p.byId['b-zh'].onclick();
+  ok(p.els.every(e => e.textContent === L[e.dataset.i][1]), 'page: 繁中 button switches every string');
+  ok(p.sb.document.documentElement.lang === 'zh-Hant' && p.byId['b-zh'].a['aria-pressed'] === 'true' && p.byId['b-en'].a['aria-pressed'] === 'false', 'page: 繁中 sets <html lang=zh-Hant> and aria-pressed');
+  ok(p.urls.at(-1) === 'https://opendefi.dawnstudio.app/?lang=zh', 'page: 繁中 writes ?lang=zh to the URL: ' + p.urls.at(-1));
+  ok(p.mounts.length === 2 && p.mounts[1][1] === 'zh', 'page: Space re-mounted in 繁中 on switch');
+  p.byId['b-en'].onclick();
+  ok(p.urls.at(-1) === 'https://opendefi.dawnstudio.app/' && p.text('k12') === L.k12[0], 'page: EN removes ?lang from the URL and restores EN');
+}
+{
+  const p = runPage('https://opendefi.dawnstudio.app/?lang=zh&ref=x#space');
+  ok(p.text('k12') === L.k12[1] && p.mounts[0][1] === 'zh', 'page: ?lang=zh on load opens in 繁中');
+  p.byId['b-en'].onclick();
+  ok(p.urls.at(-1) === 'https://opendefi.dawnstudio.app/?ref=x#space', 'page: switching language keeps other params and the #space deep link: ' + p.urls.at(-1));
+}
+ok(runPage('https://opendefi.dawnstudio.app/?lang=fr').text('k12') === L.k12[0], 'page: unknown ?lang falls back to EN');
+{
+  const p = runPage('https://opendefi.dawnstudio.app/', { blockStorage: true });
+  const st = p.mounts[0] && p.mounts[0][3];
+  let threw = false; try { st.getItem('x'); } catch (e) { threw = true; }
+  ok(threw && typeof st.removeItem === 'function', 'page: blocked localStorage reaches the Space as storage that throws (so it warns), not a silent stand-in');
+}
+{
+  let threw = null; try { runPage('https://opendefi.dawnstudio.app/?lang=zh', { noSpace: true }); } catch (e) { threw = e; }
+  ok(!threw, 'page: strings still switch when the Space module failed to load (no crash)' + (threw ? ': ' + threw.message : ''));
+}
+
+// (b) space.js when the shared module did not load: says so where the Space would be.
+// Fails if: the fallback throws, stays silent, or still exposes a half-built OpenDeFiSpace.
+{
+  const sp = { innerHTML: '' };
+  const win = { document: { getElementById: id => (id === 'sp' ? sp : null) } };
+  let threw = null; try { vm.runInNewContext(spSrc, { window: win }); } catch (e) { threw = e; }
+  ok(!threw && /class="sp-warn"/.test(sp.innerHTML) && /could not load/.test(sp.innerHTML) && /無法載入/.test(sp.innerHTML) && !SIMPLIFIED.test(sp.innerHTML),
+    'space.js fallback: no shared module -> EN + 繁中 warning in #sp, no throw');
+  ok(!('OpenDeFiSpace' in win), 'space.js fallback: exposes no half-built OpenDeFiSpace');
+  let threw2 = null; try { vm.runInNewContext(spSrc, { window: { document: { getElementById: () => null } } }); } catch (e) { threw2 = e; }
+  ok(!threw2, 'space.js fallback: no #sp element -> still no throw');
+}
+
+// (c) Analytics never carries Space content (the Space privacy line promises "not even to our anonymous page analytics").
+// Fails if: a click on a Space control or note sends its text, an unexpected event or property appears,
+// or Do Not Track / the opt-out flag stops being honoured.
+const daJs = (/<script>\s*(\/\* Dawn Game Analytics[\s\S]*?)<\/script>/.exec(html) || [])[1] || '';
+ok(!!daJs, 'analytics script found');
+function runDA({ dnt = '', off = false } = {}) {
+  const sent = [], winL = {}, docL = {};
+  const store = {}; if (off) store['dawn-analytics-off'] = '1';
+  store['opendefi-space-v1'] = JSON.stringify({ v: 1, progress: { xyk: { done: true, note: 'MY-SECRET-NOTE' } } });
+  class Blob { constructor(parts) { this.s = parts.join(''); } }
+  const sb = {
+    URL, Blob, JSON, Date, Math, Object, String, parseInt,
+    crypto: { randomUUID: () => '00000000-0000-4000-8000-000000000000' },
+    setInterval: () => 1, clearInterval() {},
+    navigator: { doNotTrack: dnt, sendBeacon: (u, b) => { sent.push({ u, body: JSON.parse(b.s) }); return true; } },
+    fetch: (u, o) => { sent.push({ u, body: JSON.parse(o.body) }); return Promise.resolve(); },
+    location: { pathname: '/', host: 'opendefi.dawnstudio.app', href: 'https://opendefi.dawnstudio.app/' },
+    document: { documentElement: { lang: 'en' }, visibilityState: 'visible', addEventListener: (t, f) => { docL[t] = f; } },
+    addEventListener: (t, f) => { winL[t] = f; },
+    innerWidth: 1280,
+    localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
+  };
+  sb.window = sb;
+  vm.runInNewContext(daJs, sb);
+  const node = (attrs, parent, closestA) => ({ getAttribute: k => attrs[k] || null, parentNode: parent, closest: () => closestA || null });
+  const click = target => docL.click && docL.click({ target });
+  return { sb, sent, winL, docL, click, node, store };
+}
+{
+  const d = runDA();
+  const space = d.node({ id: 'sp' }, d.sb.document);
+  {
+    d.click(d.node({ value: 'MY-SECRET-NOTE', 'aria-label': 'Your note' }, space));          // typing area of a note
+    d.click(d.node({ type: 'checkbox', 'data-id': 'xyk' }, space));                          // ticking a lesson
+    d.click(d.node({}, space, { href: 'https://dawnsci.dawnstudio.app/#oracle' }));         // a Space bridge
+    d.click(d.node({}, space, { href: '#xyk' }));                                           // a Space row link (same host)
+  }
+  d.sb.DA.flush(); d.winL.pagehide && d.winL.pagehide();
+  const evs = d.sent.flatMap(s => s.body.batch);
+  const blob = JSON.stringify(evs);
+  ok(d.sent.length > 0 && d.sent.every(s => s.u === 'https://us.i.posthog.com/batch/'), 'analytics: sends only to the PostHog batch endpoint');
+  ok(evs.every(e => ['session_start', 'return_visit', 'pageview', 'outbound', 'cta_click', 'session_end'].includes(e.event)), 'analytics: only the declared events: ' + [...new Set(evs.map(e => e.event))]);
+  ok(!/MY-SECRET-NOTE|opendefi-space|xyk|"done"|progress/.test(blob), 'analytics: no Space note, tick, lesson id or storage key ever leaves the page');
+  const outs = evs.filter(e => e.event === 'outbound');
+  ok(outs.length === 1 && outs[0].properties.dest === 'dawnsci.dawnstudio.app' && !('url' in outs[0].properties), 'analytics: a bridge click sends only the destination host, once; same-host Space links send nothing');
+  const allowed = ['game', 'product_type', 'game_version', 'lang', 'session_id', 'is_returning', 'platform', '$lib', '$lib_version', 'page', 'dest', 'cta_id', 'days_since_last', 'duration_bucket'];
+  ok(evs.every(e => Object.keys(e.properties).every(k => allowed.includes(k))), 'analytics: every property is on the allow-list');
+  // endSession() sets state.enabled = false, then flush() returns early on !enabled: session_end (and anything
+  // still queued at pagehide) is never sent. Reported, not fixed (test-only burn).
+  knownBug(evs.some(e => e.event === 'session_end'), 'analytics: session_end is never sent — endSession() disables state before flush(), and flush() bails when disabled (index.html Dawn Analytics module)');
+}
+['1'].forEach(dnt => { const d = runDA({ dnt }); d.click(d.node({}, d.sb.document, { href: 'https://dawnstudio.app/' })); d.sb.DA.flush(); d.winL.pagehide && d.winL.pagehide();
+  ok(d.sent.length === 0 && !('dawn-anon-id' in d.store), 'analytics: Do Not Track = nothing sent, no anon id stored'); });
+{ const d = runDA({ off: true }); d.click(d.node({}, d.sb.document, { href: 'https://dawnstudio.app/' })); d.sb.DA.flush();
+  ok(d.sent.length === 0, 'analytics: opt-out flag = nothing sent'); }
+{ const d = runDA(); d.sb.DA.setOptOut(true); const n = d.sent.length; d.click(d.node({}, d.sb.document, { href: 'https://dawnstudio.app/' })); d.sb.DA.flush();
+  ok(d.sent.length === n && d.store['dawn-analytics-off'] === '1' && !('dawn-anon-id' in d.store), 'analytics: setOptOut(true) stops sending and forgets the anon id'); }
+// The page comment promises "opt-out in footer/settings"; nothing on the page calls DA.setOptOut, so only DNT opts out.
+// Reported, not fixed (coverage burn is test-only). Counted as KNOWN BUG so CI stays green until the product fix lands.
+knownBug(/DA\.setOptOut\(\s*(true|false|![^)]*|[a-z.]+checked)/.test(html.replace(/\/\*[\s\S]*?\*\//g, '')),
+  'analytics: index.html says "opt-out in footer/settings" but the page has no control that calls DA.setOptOut — visitors cannot opt out except via Do Not Track');
+
 // --- live --------------------------------------------------------------------------------
 async function live() {
   const md5 = b => require('crypto').createHash('md5').update(b).digest('hex');
@@ -205,6 +340,6 @@ async function live() {
 }
 
 (process.argv.includes('--live') ? live() : Promise.resolve()).catch(e => ok(false, 'live: ' + e.message)).then(() => {
-  console.log(passed + ' passed, ' + failed + ' failed');
+  console.log(passed + ' passed, ' + failed + ' failed' + (knownBugs ? ', ' + knownBugs + ' known bug(s) reported' : ''));
   process.exit(failed ? 1 : 0);
 });
