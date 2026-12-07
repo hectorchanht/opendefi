@@ -3,14 +3,15 @@
 OpenDeFi is where the money goes: open crypto worth talking about by everyone at every age — the Uniswap formula, staking, and the traps, taught honestly. Education, never advice.
 
 Live: https://opendefi.dawnstudio.app/
-Status: Pool toy live — trade against x·y = k on paper, every number computed by DawnSci
+Status: First trap lesson live — impermanent loss, every figure computed by DawnSci; pool toy: trade against x·y = k on paper
 
 ## Files
 - `index.html` — the page (EN / 繁中; `?lang=zh` keeps 繁中 in the URL; each lesson has its own `#id`; the Space is at `#space`).
 - `space.js` — the Space (roadmap step 2, OpenDeFi's founding home): tick off each lesson, keep notes. Reads lesson ids and headings from the page's own `<article class="lesson">` elements (no second copy); stores only in this browser (`localStorage` key `opendefi-space-v1`); no network call, no analytics, no numbers; download / load a JSON copy; forget wipes it. The Space itself is the shared Dawn Space module (`https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js`, repo dawn-studio, its rules owned by `lib/dawn-space/v1/dawn-space.test.js`), the same one OpenInsurance's Space runs on; this file is only OpenDeFi's config (key, rows, bridges, strings).
 - `pool.js` — the pool toy (roadmap step 4, `#pool`): one ETH / USDC pool (inputs in the page's `data-x` / `data-y`), drag "ETH out", optional 0.3% fee, readouts + the x·y = k curve. Every number comes from DawnSci's Grade A function `xyk.swap` (`https://dawnsci.dawnstudio.app/oracle.js`); this file formats and draws only. Paper only: no wallet, no live prices, no network, no storage. If DawnSci does not load or refuses a trade, the toy says so and shows no number.
+- `traps.js` — the trap lessons (roadmap step 5): fills the impermanent-loss lesson (`#trap-il`). Its strings hold tokens (`{hold}`, `{lp}`, `{loss}`, `{l:2}` …), never numbers; every figure comes from DawnSci's Grade A function `il.loss`, scaled to the sourced case in the article's `data-eth` / `data-p0` / `data-p1` (Uniswap docs, "Understanding Returns": 1 ETH + 100 DAI, price 100 → 120). No formula, no network, no storage. If DawnSci does not load or refuses, every figure shows "—" and the lesson says why.
 - `GRILLING.md` — roadmap step 3: the four open questions, facts found, each decision with its state (AUTO / OPEN / SETTLED) and recommended answer. `test.js` checks every decision has a state and that step 4 matches the page ROADMAP.
-- `test.js` — `node test.js` (fetches the shared Dawn Space module and fails unless its MD5 equals the pin in `SHARED_MD5`; `DAWN_SPACE_FILE=<path>` uses a local copy instead). Must pass before any push (CI runs it on every push; push to `main` deploys). `node test.js --live` also checks that the deployed `index.html` and `space.js` match the repo by MD5 and that every Space bridge resolves on the live sibling site (CI runs that weekly).
+- `test.js` — `node test.js` (fetches the shared Dawn Space module and fails unless its MD5 equals the pin in `SHARED_MD5`; `DAWN_SPACE_FILE=<path>` uses a local copy instead). Must pass before any push (CI runs it on every push; push to `main` deploys). `node test.js --live` also checks that the deployed `index.html`, `space.js`, `pool.js`, `traps.js` and `GRILLING.md` match the repo by MD5 and that every Space bridge resolves on the live sibling site (CI runs that weekly).
 
 ## Rules the tests enforce
 - Every lesson is an `<article class="lesson">` with a truth label (`primary` / `secondary` / `unverified`), a `data-checked` date and https sources.
@@ -23,6 +24,13 @@ Status: Pool toy live — trade against x·y = k on paper, every number computed
 - One owner: `pool.js` types no fee, no reserves, no formula; a fake DawnSci with deliberately wrong answers must show through unchanged.
 - No silent breakage: a DawnSci refusal or a failed load shows the reason and no number.
 - Paper only: no network call, no storage, no analytics hook in `pool.js`.
+
+## Trap lesson rules (test.js fails if any breaks)
+- None typed: outside DawnSci tokens a trap lesson's strings hold no figure (only the 0.3% fee and the ladder's ×N labels); EN and 繁中 carry the same tokens.
+- One owner: `traps.js` types no impermanent-loss formula; a fake DawnSci with deliberately wrong answers must show through unchanged.
+- Source check: real DawnSci must reproduce the figures Uniswap's own docs print (LP 219.09 DAI vs hold 220 DAI; ×1.25 → 0.6% … ×5 → 25.5%).
+- No silent breakage: no DawnSci or a refusal → "—" and the reason, never a number.
+- Sources: the lesson is `primary` on `uniswap.org` (protocol docs, already a primary host). GRILLING Q2b (which new host classes count as primary) is still open for Hector; no host was added.
 
 ## Space rules (test.js fails if any breaks)
 - One source: `space.js` holds no lesson id or heading; rows come from the page's lessons.

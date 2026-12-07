@@ -41,12 +41,13 @@ function lessonProblems(l) {
   return p;
 }
 function lessons(doc) {
-  return [...doc.matchAll(/<article class="lesson" id="([^"]+)" data-label="([^"]*)" data-checked="([^"]*)">(.*?)<\/article>/gs)]
+  return [...doc.matchAll(/<article class="lesson" id="([^"]+)" data-label="([^"]*)" data-checked="([^"]*)"[^>]*>(.*?)<\/article>/gs)]
     .map(a => ({ id: a[1], label: a[2], checked: a[3], body: a[4],
       sources: [...a[4].matchAll(/<p class="src">(.*?)<\/p>/gs)].flatMap(s => [...s[1].matchAll(/href="([^"]+)"/g)].map(h => h[1])) }));
 }
 const ls = lessons(html);
-ok(ls.map(l => l.id).join(',') === 'xyk,staking,crash-terra-2022', 'seed pack = x·y=k, staking, one crash: ' + ls.map(l => l.id));
+ok(ls.map(l => l.id).join(',') === 'xyk,staking,crash-terra-2022,trap-il', 'lessons = seed pack (x·y=k, staking, one crash) + the first trap (impermanent loss): ' + ls.map(l => l.id));
+ok((html.match(/<article class="lesson"/g) || []).length === ls.length, 'every <article class="lesson"> on the page is parsed and checked (none slips past the label/source guard)');
 ls.forEach(l => ok(lessonProblems(l).length === 0, 'lesson ' + l.id + ': ' + lessonProblems(l).join('; ')));
 ls.forEach(l => ok(l.body.includes('href="#' + l.id + '"'), 'lesson ' + l.id + ' heading links to its own URL (#' + l.id + ')'));
 ls.forEach(l => ok(/class="pill lbl-(primary|secondary|unverified)"/.test(l.body), 'lesson ' + l.id + ' shows its truth label'));
@@ -64,7 +65,7 @@ ok(lessonProblems({ label: 'primary', checked: '', sources: ['https://ethereum.o
 // The MD5 pin turns red the moment DawnSci's copy changes, so every change there is re-read here first.
 // DAWNSCI_FILE=<path> tests against a local checkout; DAWNSCI_URL=<url> against a preview.
 const DAWNSCI_URL = 'https://dawnsci.dawnstudio.app/oracle.js';
-const DAWNSCI_MD5 = 'e4bc5a5a951d6199e79e5e5a0d07dd5a';
+const DAWNSCI_MD5 = 'fbde24290f49508fbdd810478428fa8d'; // re-pinned 2026-12-07 for il.loss (hectorchanht/dawnsci@bd0173f)
 function loadDawnSci() {
   let src;
   if (process.env.DAWNSCI_FILE) src = fs.readFileSync(process.env.DAWNSCI_FILE);
@@ -102,9 +103,9 @@ ok(/\$40 billion/.test(L.c2[0]) && /400 億/.test(L.c2[1]) && /\$4\.5 billion/.t
 // --- STATUS stays true ----------------------------------------------------------
 ok(!/No features are live|first release in preparation/i.test(L.k7[0] + L.k13[0]), 'STATUS no longer says nothing is live');
 ok(/x·y = k/.test(L.k7[0]) && /DawnSci/.test(L.k7[0]) && /x·y = k/.test(L.k7[1]) && /DawnSci/.test(L.k7[1]), 'STATUS pill names what is new and live: the pool toy, numbers by DawnSci');
-ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /Grilling done/.test(L.k13[0]) && /Next: the first trap lesson/.test(L.k13[0]) && /下一步：首課陷阱/.test(L.k13[1]) && !/Not live yet:[^.]*pool toy/.test(L.k13[0]), 'STATUS names what is live (pack + Space + pool toy), grilling done, and what is next (first trap lesson)');
-ok(/^Pool toy live/.test(L.k7[0]) && /^Pool 玩具已上線/.test(L.k7[1]), 'STATUS pill names the pool toy');
-ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — next/.test(L.k4[0]) && /4\. 互動 pool 玩具——已上線.*5\. 首課陷阱——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, step 4 (pool toy) live, step 5 (first trap lesson) next');
+ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /first trap lesson, impermanent loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[1]) && /Grilling done/.test(L.k13[0]) && /Next: the second trap lesson, fake APY/.test(L.k13[0]) && /下一步：第二課陷阱，假 APY/.test(L.k13[1]) && !/Not live yet:[^.]*impermanent loss/.test(L.k13[0]), 'STATUS names what is live (pack + Space + pool toy + first trap), grilling done, and what is next (fake APY)');
+ok(/^First trap lesson live — impermanent loss/.test(L.k7[0]) && /^首課陷阱已上線——impermanent loss/.test(L.k7[1]) && /pool toy/.test(L.k7[0]) && /pool 玩具/.test(L.k7[1]), 'STATUS pill names the first trap lesson (and keeps the pool toy)');
+ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — live/.test(L.k4[0]) && /6\. The second trap lesson, fake APY — next/.test(L.k4[0]) && /5\. 首課陷阱——已上線.*6\. 第二課陷阱：假 APY——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, step 4 (pool toy) and 5 (first trap) live, step 6 (fake APY) next');
 
 // --- the grilling record (roadmap step 3) stays honest ---------------------------
 // Fails if: the page says grilling is done but the record is missing, a decision has no state,
@@ -170,7 +171,7 @@ ok(JSON.stringify(SP.lessonsFrom(fakeDoc)) === JSON.stringify(ls.map(l => ({ id:
 // model
 const st = SP.empty();
 SP.setDone(st, packIds[0], true); SP.setNote(st, packIds[1], 'where does the fee go?');
-ok(SP.progress(st, packIds).done === 1 && SP.progress(st, packIds).total === 3, 'progress counts done lessons');
+ok(SP.progress(st, packIds).done === 1 && SP.progress(st, packIds).total === packIds.length, 'progress counts done lessons');
 SP.setNote(st, packIds[2], 'x'); SP.setNote(st, packIds[2], ''); ok(!(packIds[2] in st.progress), 'empty entry is tidied away');
 SP.setDone(st, 'Bad Id', true); ok(!('Bad Id' in st.progress), 'bad lesson id refused');
 ok(SP.setNote(SP.empty(), 'x', 'y'.repeat(5000)).progress.x.note.length === 2000, 'notes are capped');
@@ -194,7 +195,7 @@ ok(SP.renderHTML('en', st, pack(0), false).includes('class="sp-warn"') && !SP.re
 // render
 ['en', 'zh'].forEach((lg, i) => {
   const h = SP.renderHTML(lg, st, pack(i), true);
-  ok((h.match(/class="sp-row"/g) || []).length === 3, lg + ': one Space row per published lesson');
+  ok((h.match(/class="sp-row"/g) || []).length === ls.length, lg + ': one Space row per published lesson');
   packIds.forEach(id => ok(h.includes('href="#' + id + '"'), lg + ': Space row links to #' + id));
   ok(SP.BRIDGES.every(b => h.includes('href="' + b.url + '"')), lg + ': every bridge renders');
   ok(!/<script|data-cta/i.test(h), lg + ': Space has no script and no analytics hooks');
@@ -213,7 +214,7 @@ ok(html.includes('<script src="' + SHARED_URL + '"></script>') && html.indexOf(S
 ok(SP.KEY === 'opendefi-space-v1', 'storage key unchanged since step 2: no learner loses their Space');
 ok(!/function parse|getItem|setItem|createObjectURL/.test(spSrc), 'space.js is config only: the storage / import / export rules live in the shared module');
 ok(/getElementById\('sp'\)/.test(spSrc) && /could not load/.test(spSrc), 'if the shared module fails to load, the Space section says so');
-ok(/OpenDeFiSpace\.mount\(sp,l,OpenDeFiSpace\.lessonsFrom\(document\)/.test(html) && /mountSpace\(l\);mountPool\(l\);\}/.test(html), 'page mounts the Space from its own lessons on every language switch');
+ok(/OpenDeFiSpace\.mount\(sp,l,OpenDeFiSpace\.lessonsFrom\(document\)/.test(html) && /mountSpace\(l\);mountPool\(l\);mountTraps\(l\);\}/.test(html), 'page mounts the Space from its own lessons on every language switch');
 ok(/<section class="block" id="space">/.test(html) && /<div id="sp"><\/div>/.test(html), 'page has the Space section (#space deep link)');
 
 // --- the pool toy (roadmap step 4): every number from DawnSci, none computed here ---------------
@@ -287,6 +288,72 @@ function knownBug(cond, name) { if (!cond) { knownBugs++; console.warn('KNOWN BU
 // (a) The inline page script: language switch, URL state, Space mount, blocked storage.
 // Fails if: a language switch leaves strings, aria-pressed or <html lang> stale, ?lang=zh is not honoured
 // or written back, other URL params are lost, or blocked storage is passed to the Space as if it worked.
+// --- the first trap lesson (roadmap step 5): impermanent loss, every figure from DawnSci il.loss ----------
+// Fails if: a figure is typed into the lesson, traps.js keeps its own IL formula, a figure is not what DawnSci
+// returned, DawnSci's answer stops reproducing the cited source's printed figures, or a failed load / refusal hides behind a number.
+const TR = require('./traps.js');
+const trSrc = fs.readFileSync(path.join(__dirname, 'traps.js'), 'utf8');
+const trCode = trSrc.replace(/\/\*[\s\S]*?\*\//, '');
+const IL = DS.il && DS.il.loss;
+ok(typeof IL === 'function', 'DawnSci exports il.loss');
+const trap = ls.find(l => l.id === 'trap-il');
+ok(!!trap && trap.label === 'primary' && trap.sources.length >= 1 && trap.sources.every(isPrimary), 'trap-il lesson is primary-labelled, every source on a primary host: ' + (trap ? trap.sources : 'missing'));
+ok(!!trap && trap.sources.includes('https://developers.uniswap.org/docs/protocols/v2/concepts/understanding-returns'), 'trap-il cites Uniswap\'s own "Understanding Returns" (protocol docs, uniswap.org)');
+const trapTag = (/<article class="lesson" id="trap-il"[^>]*>/.exec(html) || [''])[0];
+const tcfg = { eth: Number((/data-eth="([^"]+)"/.exec(trapTag) || [])[1]), p0: Number((/data-p0="([^"]+)"/.exec(trapTag) || [])[1]), p1: Number((/data-p1="([^"]+)"/.exec(trapTag) || [])[1]) };
+ok(JSON.stringify(TR.config({ getAttribute: k => (new RegExp(k + '="([^"]+)"').exec(trapTag) || [])[1] })) === JSON.stringify(tcfg) && tcfg.eth === 1 && tcfg.p0 === 100 && tcfg.p1 === 120, 'the sourced case\'s inputs live in one place (data-eth / data-p0 / data-p1): ' + JSON.stringify(tcfg));
+const trapKeys = trap ? [...trap.body.matchAll(/data-i="([^"]+)"/g)].map(x => x[1]).filter(k => /^i\d$/.test(k)) : [];
+ok(trapKeys.join(',') === 'i0,i1,i2,i3,i4,i5', 'trap-il strings: ' + trapKeys);
+// None typed: outside the tokens, the lesson strings carry no figure but the 0.3% fee, the ladder's own ×N labels and "1 ETH =".
+trapKeys.forEach(k => [0, 1].forEach(i => {
+  const bare = L[k][i].replace(/\{[^}]+\}/g, '').replace(/0\.3%/g, '').replace(/×\d+(\.\d+)?/g, '').replace(/1 ETH =/g, '').replace(/x·y = k/g, '');
+  ok(!/\d/.test(bare), 'none typed: ' + k + ' (' + ['EN', '繁中'][i] + ') holds no figure outside DawnSci tokens: ' + (bare.match(/.{0,12}\d.{0,12}/) || [''])[0]);
+}));
+['i2', 'i3'].forEach(k => ok((L[k][0].match(/\{[^}]+\}/g) || []).sort().join() === (L[k][1].match(/\{[^}]+\}/g) || []).sort().join(), k + ': EN and 繁中 carry the same DawnSci tokens'));
+[0, 1].forEach(i => [...L.i3[i].matchAll(/×(\d+(?:\.\d+)?) → (?:落後 )?\{l:([\d.]+)\}/g)].forEach(m => ok(m[1] === m[2], 'ladder label ×' + m[1] + ' asks DawnSci about the same move ({l:' + m[2] + '})')));
+ok((L.i3[0].match(/\{l:/g) || []).length === 7, 'ladder has seven moves (six up, one halving)');
+ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\bDA\.|posthog|localStorage|document\.cookie|import\s*\(/i.test(trCode), 'paper only: traps.js makes no network call, stores nothing, no analytics');
+ok(!/Math\.sqrt|\bsqrt\b|\*\*\s*0\.5|1\s*\+\s*r\b|2\s*\*\s*Math/.test(trCode), 'one owner: traps.js types no impermanent-loss formula');
+// Sentinel: a fake DawnSci whose answers are deliberately wrong. The lesson must show exactly them.
+const TFAKE = { calls: [], il: { loss: a => { TFAKE.calls.push(a.r); return { grade: 'A', loss: -0.4321, lpValue: 3.5, holdValue: 4.25 }; } } };
+['en', 'zh'].forEach((lg, i) => {
+  const f2 = TR.fill(L.i2[i], TFAKE, tcfg, lg), f3 = TR.fill(L.i3[i], TFAKE, tcfg, lg);
+  ok(f2.problem === null && f2.text.includes('850.00') && f2.text.includes('700.00') && f2.text.includes('150.00') && f2.text.includes('43.21%') && !/\{/.test(f2.text), lg + ': case shows DawnSci\'s answer scaled to the deposit, as given (fake: 850.00 / 700.00 / 150.00 / 43.21%)');
+  ok(!f2.text.includes('219.09') && !f2.text.includes('220.00') && !f2.text.includes('0.41%'), lg + ': traps.js computes nothing itself (true figures must not appear with a fake DawnSci)');
+  ok((f3.text.match(/43\.2%/g) || []).length === 7 && !/\{/.test(f3.text), lg + ': every ladder figure is DawnSci\'s');
+});
+ok(TFAKE.calls.includes(1.2) && [1.25, 1.5, 2, 3, 4, 5, 0.5].every(r => TFAKE.calls.includes(r)), 'DawnSci is asked about r = p1 / p0 = 1.2 and each ladder move');
+// Real DawnSci through the lesson: the figures Uniswap's own docs print (Understanding Returns, checked 2026-12-07).
+const realEn = TR.fill(L.i2[0], DS, tcfg, 'en').text, realZh = TR.fill(L.i2[1], DS, tcfg, 'zh').text;
+[realEn, realZh].forEach((t, i) => ok(t.includes('219.09 DAI') && t.includes('220.00 DAI') && t.includes('0.91 DAI') && t.includes('200 DAI') && t.includes('×1.2') && t.includes('120 DAI'), ['EN', '繁中'][i] + ': DawnSci reproduces the source case — LP 219.09 DAI vs hold 220 DAI, 0.91 DAI behind: ' + t));
+ok(realEn.includes('impermanent loss of 0.41%'), 'case loss 0.41% (DawnSci il.loss(1.2))');
+const ladderEn = TR.fill(L.i3[0], DS, tcfg, 'en').text;
+// Uniswap docs: "a 1.25x price change results in a 0.6% loss relative to HODL" … 1.50x 2.0%, 2x 5.7%, 3x 13.4%, 4x 20.0%, 5x 25.5%; halving = doubling.
+[['1.25', '0.6%'], ['1.5', '2.0%'], ['2', '5.7%'], ['3', '13.4%'], ['4', '20.0%'], ['5', '25.5%'], ['0.5', '5.7%']].forEach(([r, v]) => ok(new RegExp('×' + r.replace('.', '\\.') + ' → (?:' + v.replace('.', '\\.') + ' behind|' + v.replace('.', '\\.') + ')').test(ladderEn), 'ladder ×' + r + ' → ' + v + ' (DawnSci == Uniswap docs): ' + ladderEn));
+// No silent breakage: no DawnSci, or a refusal, shows "—" and a reason — never a number.
+['en', 'zh'].forEach((lg, i) => {
+  const d = TR.fill(L.i2[i], null, tcfg, lg);
+  ok(d.problem === 'down' && !/\{|219|220\.00|0\.41/.test(d.text) && d.text.includes('—'), lg + ': DawnSci missing → every figure "—", problem "down"');
+  const REF = { il: { loss: () => ({ grade: 'R', reason: 'bad-input', why: { en: 'nope-en', zh: 'nope-zh' } }) } };
+  const rf = TR.fill(L.i3[i], REF, tcfg, lg);
+  ok(rf.problem && rf.problem.en === 'nope-en' && !/%/.test(rf.text.replace(/0\.3%/g, '')), lg + ': DawnSci refusal → no figure, its reason carried');
+});
+{ // mount() on a fake article: fills, warns, and clears the warning once DawnSci answers.
+  const kids = [], warns = {};
+  const mk = k => ({ dataset: { i: k }, textContent: L[k][0] });
+  const art = { id: 'trap-il', getAttribute: k => (new RegExp(k + '="([^"]+)"').exec(trapTag) || [])[1], querySelectorAll: () => kids, appendChild: w => { warns[w.id] = w; w.parentNode = { removeChild: x => { delete warns[x.id]; } }; } };
+  const doc = { getElementById: id => warns[id] || null, createElement: () => ({ setAttribute() {} }) };
+  trapKeys.forEach(k => kids.push(mk(k)));
+  ok(TR.mount(art, 'en', null, doc) === 'down' && warns['trap-il-warn'] && /could not load/.test(warns['trap-il-warn'].textContent) && warns['trap-il-warn'].className === 'pool-warn', 'mount without DawnSci: the lesson says its figures could not load');
+  kids.length = 0; trapKeys.forEach(k => kids.push(mk(k)));
+  ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-il-warn'] && kids.find(e => e.dataset.i === 'i2').textContent.includes('219.09'), 'mount with DawnSci: figures filled, warning cleared');
+  kids.length = 0; trapKeys.forEach(k => kids.push({ dataset: { i: k }, textContent: L[k][1] }));
+  TR.mount(art, 'zh', null, doc);
+  ok(/本課數字無法載入/.test(warns['trap-il-warn'].textContent), 'mount without DawnSci in 繁中: warning in 繁中');
+}
+ok(html.indexOf('src="/pool.js"') < html.indexOf('src="/traps.js"') && html.indexOf('src="/traps.js"') < html.indexOf('const L=') && /OpenDeFiTraps\.mount\(el,l,window\.DawnSciOracle,document\)/.test(html) && /The lesson figures could not load/.test(html), 'page loads traps.js after DawnSci, fills the lesson on every language switch, and says so if traps.js is missing');
+ok(/impermanent loss/.test(readme) && /traps\.js/.test(readme), 'README documents traps.js and the impermanent-loss lesson');
+
 const pageJs = (/<script>(const L=[\s\S]*?)<\/script>/.exec(html) || [])[1] || '';
 ok(!!pageJs, 'page inline script found');
 function runPage(href, { blockStorage = false, noSpace = false } = {}) {
@@ -418,7 +485,7 @@ knownBug(/DA\.setOptOut\(\s*(true|false|![^)]*|[a-z.]+checked)/.test(html.replac
 async function live() {
   const md5 = b => require('crypto').createHash('md5').update(b).digest('hex');
   const get = async u => { for (let i = 0; i < 3; i++) { try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'v=' + Date.now(), { cache: 'no-store' }); if (r.ok) return Buffer.from(await r.arrayBuffer()); } catch (e) {} } return null; };
-  for (const f of ['index.html', 'space.js', 'pool.js', 'GRILLING.md']) {
+  for (const f of ['index.html', 'space.js', 'pool.js', 'traps.js', 'GRILLING.md']) {
     const body = await get('https://opendefi.dawnstudio.app/' + (f === 'index.html' ? '' : f));
     const local = md5(fs.readFileSync(path.join(__dirname, f)));
     ok(body && md5(body) === local, 'live ' + f + ' md5 ' + (body ? md5(body) : 'unreachable') + ' == repo ' + local);
