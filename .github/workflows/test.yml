@@ -1,5 +1,9 @@
 name: test
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'   # weekly: the live site still matches the repo and every Space bridge still resolves
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -9,3 +13,5 @@ jobs:
         with:
           node-version: 20
       - run: node test.js
+      - if: github.event_name == 'schedule'
+        run: node test.js --live

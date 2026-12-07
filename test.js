@@ -1,7 +1,8 @@
 // OpenDeFi seam tests — `node test.js`. No dependencies. CI runs it on every push.
 // Fails if: a lesson loses its truth label or primary source, a string is missing in either
 // language, the worked example's numbers stop matching x·y=k, STATUS drifts from what is live,
-// README status drifts from the page, Simplified characters slip into 繁中, or the media card breaks.
+// README status drifts from the page, Simplified characters slip into 繁中, the media card breaks,
+// or the Space leaks data, copies lesson text, loses entries silently, or a bridge stops resolving (--live).
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -73,7 +74,9 @@ ok(/\$40 billion/.test(L.c2[0]) && /400 億/.test(L.c2[1]) && /\$4\.5 billion/.t
 // --- STATUS stays true ----------------------------------------------------------
 ok(!/No features are live|first release in preparation/i.test(L.k7[0] + L.k13[0]), 'STATUS no longer says nothing is live');
 ok(/x·y = k/.test(L.k7[0]) && /staking/.test(L.k7[0]) && /Terra/.test(L.k7[0]), 'STATUS pill names the live lessons');
-ok(/seed content pack/i.test(L.k13[0]) && /Next: the Space/.test(L.k13[0]), 'STATUS names what is live and what is next');
+ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /Next: grilling/.test(L.k13[0]), 'STATUS names what is live (pack + Space) and what is next (grilling)');
+ok(/^Space live/.test(L.k7[0]) && /^Space 已上線/.test(L.k7[1]), 'STATUS pill names the Space');
+ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — next/.test(L.k4[0]) && /2\. Space.*已上線.*3\. Grilling——下一步/.test(L.k4[1]), 'ROADMAP: step 2 live, step 3 next');
 const rs = /^Status: (.*)$/m.exec(readme);
 ok(rs && rs[1].trim() === L.k7[0], 'README status matches the page STATUS pill');
 
@@ -87,5 +90,80 @@ ok(/\.get\('lang'\)==='zh'/.test(html) && /history\.replaceState/.test(html), 'l
 ok(fs.existsSync(path.join(__dirname, 'og.png')), 'og.png exists');
 ok(/rel="canonical" href="https:\/\/opendefi\.dawnstudio\.app\/"/.test(html), 'canonical link present');
 
-console.log(passed + ' passed, ' + failed + ' failed');
-process.exit(failed ? 1 : 0);
+// --- the Space (roadmap step 2) ---------------------------------------------------------
+const SP = require('./space.js');
+const spSrc = fs.readFileSync(path.join(__dirname, 'space.js'), 'utf8');
+const spCode = spSrc.replace(/\/\*[\s\S]*?\*\//, '');
+ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\bDA\.|posthog|navigator\.|document\.cookie|import\s*\(/i.test(spCode),
+  'privacy: space.js makes no network call and never touches analytics or cookies');
+ok(!/\d\s*%|\$\s*\d|\d\s*(ETH|USDC|USD)\b/.test(spCode), 'no numbers: space.js types no rates or amounts');
+const packIds = ls.map(l => l.id);
+const titleKey = l => (/<h3><a href="#[^"]+" data-i="([^"]+)"/.exec(l.body) || [])[1];
+const pack = i => ls.map(l => ({ id: l.id, title: L[titleKey(l)][i] }));
+ls.forEach(l => ok(!spCode.includes("'" + l.id + "'") && !spCode.includes('"' + l.id + '"') && !spCode.includes(L[titleKey(l)][0]) && !spCode.includes(L[titleKey(l)][1]),
+  'one source: space.js holds no copy of lesson ' + l.id));
+// lessonsFrom reads the page (fake DOM in the shape the browser gives)
+const fakeDoc = { querySelectorAll: sel => sel === 'article.lesson[id]' ? ls.map(l => ({ id: l.id, querySelector: () => ({ textContent: ' T-' + l.id + ' ' }) })) : [] };
+ok(JSON.stringify(SP.lessonsFrom(fakeDoc)) === JSON.stringify(ls.map(l => ({ id: l.id, title: 'T-' + l.id }))), 'lessonsFrom reads every published lesson, in page order');
+// model
+const st = SP.empty();
+SP.setDone(st, packIds[0], true); SP.setNote(st, packIds[1], 'where does the fee go?');
+ok(SP.progress(st, packIds).done === 1 && SP.progress(st, packIds).total === 3, 'progress counts done lessons');
+SP.setNote(st, packIds[2], 'x'); SP.setNote(st, packIds[2], ''); ok(!(packIds[2] in st.progress), 'empty entry is tidied away');
+SP.setDone(st, 'Bad Id', true); ok(!('Bad Id' in st.progress), 'bad lesson id refused');
+ok(SP.setNote(SP.empty(), 'x', 'y'.repeat(5000)).progress.x.note.length === 2000, 'notes are capped');
+const rt = SP.parse(SP.serialize(st)); ok(!rt.error && JSON.stringify(rt.state) === JSON.stringify(st), 'export -> import round-trips exactly');
+['nope', '[]', '{"v":2,"progress":{}}', '{"v":1}', '{"v":1,"progress":{"Bad Id":{}}}', '{"v":1,"progress":{"a":{"done":"yes"}}}',
+ '{"v":1,"progress":{"a":{"note":5}}}', '{"v":1,"progress":{"a":[]}}'
+].forEach(bad => ok(!!SP.parse(bad).error && !SP.parse(bad).state, 'malformed import refused whole: ' + bad));
+const orph = SP.parse('{"v":1,"progress":{"retired-lesson":{"done":true,"note":"kept"}}}').state;
+ok(orph && SP.progress(orph, packIds).orphans === 1 && orph.progress['retired-lesson'].note === 'kept', 'entries for unpublished lessons are kept and counted, not dropped');
+// storage: fails soft and says so
+const mem = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, m }; };
+const lsm = mem(); const store = SP.store(lsm);
+ok(store.persistent && store.save(st) && JSON.stringify(SP.store(lsm).load()) === JSON.stringify(st), 'store saves and reloads');
+lsm.m[SP.KEY] = '{corrupt'; ok(JSON.stringify(SP.store(lsm).load()) === JSON.stringify(SP.empty()), 'corrupt storage loads an empty Space, never throws');
+store.clear(); ok(!(SP.KEY in lsm.m), 'forget erases the stored Space');
+const dead = SP.store({ getItem() { throw new Error('x'); }, setItem() { throw new Error('blocked'); }, removeItem() {} });
+ok(!dead.persistent && dead.save(st) === false && JSON.stringify(dead.load()) === JSON.stringify(SP.empty()), 'blocked storage is detected, not silently assumed');
+ok(SP.renderHTML('en', st, pack(0), false).includes('class="sp-warn"') && !SP.renderHTML('en', st, pack(0), true).includes('class="sp-warn"'), 'the page warns when the browser keeps nothing');
+// render
+['en', 'zh'].forEach((lg, i) => {
+  const h = SP.renderHTML(lg, st, pack(i), true);
+  ok((h.match(/class="sp-row"/g) || []).length === 3, lg + ': one Space row per published lesson');
+  packIds.forEach(id => ok(h.includes('href="#' + id + '"'), lg + ': Space row links to #' + id));
+  ok(SP.BRIDGES.every(b => h.includes('href="' + b.url + '"')), lg + ': every bridge renders');
+  ok(!/<script|data-cta/i.test(h), lg + ': Space has no script and no analytics hooks');
+  ok(/ checked>/.test(h) && h.includes('where does the fee go?'), lg + ': saved state is shown back');
+});
+ok(SP.renderHTML('en', SP.empty(), pack(0), true).includes('<strong id="sp-done">0</strong>'), 'empty Space renders 0 done');
+const xss = SP.setNote(SP.empty(), packIds[0], '</textarea><img src=x onerror=alert(1)>');
+ok(!SP.renderHTML('en', xss, pack(0), true).includes('<img'), 'learner notes are escaped');
+ok(Object.keys(SP.UI.en).every(k => SP.UI.zh[k]) && Object.keys(SP.UI.zh).every(k => SP.UI.en[k]), 'every Space string has EN and 繁中');
+Object.keys(SP.UI.zh).forEach(k => ok(!SIMPLIFIED.test(SP.UI.zh[k]), 'Space string ' + k + ' 繁中 has no Simplified characters'));
+SP.BRIDGES.forEach(b => ok(b.en && b.zh && !SIMPLIFIED.test(b.zh) && /^https:\/\/[a-z]+\.dawnstudio\.app\//.test(b.url), 'bridge ' + b.id + ' is a Dawn https URL with EN + 繁中'));
+ok(['DawnSci', 'OpenTeacher', 'OpenAcademy'].every(p => SP.BRIDGES.some(b => b.product === p)), 'bridges named: DawnSci for numbers, OpenTeacher / OpenAcademy for teachers');
+// page wiring
+ok(/<script src="\/space\.js"><\/script>/.test(html) && html.indexOf('/space.js') < html.indexOf('const L='), 'page loads space.js before its own script');
+ok(/OpenDeFiSpace\.mount\(sp,l,OpenDeFiSpace\.lessonsFrom\(document\)/.test(html) && /mountSpace\(l\);\}/.test(html), 'page mounts the Space from its own lessons on every language switch');
+ok(/<section class="block" id="space">/.test(html) && /<div id="sp"><\/div>/.test(html), 'page has the Space section (#space deep link)');
+
+// --- live --------------------------------------------------------------------------------
+async function live() {
+  const md5 = b => require('crypto').createHash('md5').update(b).digest('hex');
+  const get = async u => { for (let i = 0; i < 3; i++) { try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'v=' + Date.now(), { cache: 'no-store' }); if (r.ok) return Buffer.from(await r.arrayBuffer()); } catch (e) {} } return null; };
+  for (const f of ['index.html', 'space.js']) {
+    const body = await get('https://opendefi.dawnstudio.app/' + (f === 'index.html' ? '' : f));
+    const local = md5(fs.readFileSync(path.join(__dirname, f)));
+    ok(body && md5(body) === local, 'live ' + f + ' md5 ' + (body ? md5(body) : 'unreachable') + ' == repo ' + local);
+  }
+  for (const b of SP.BRIDGES) {
+    const body = await get(b.url.split('#')[0]);
+    ok(body && (!b.anchor || body.toString('utf8').includes('id="' + b.anchor + '"')), 'live bridge ' + b.id + ' resolves' + (b.anchor ? ' with #' + b.anchor : '') + ': ' + b.url);
+  }
+}
+
+(process.argv.includes('--live') ? live() : Promise.resolve()).catch(e => ok(false, 'live: ' + e.message)).then(() => {
+  console.log(passed + ' passed, ' + failed + ' failed');
+  process.exit(failed ? 1 : 0);
+});

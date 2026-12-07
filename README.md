@@ -3,15 +3,24 @@
 OpenDeFi is where the money goes: open crypto worth talking about by everyone at every age — the Uniswap formula, staking, and the traps, taught honestly. Education, never advice.
 
 Live: https://opendefi.dawnstudio.app/
-Status: First lessons live — the seed pack: x·y = k, staking, and the Terra crash
+Status: Space live — your private home for the seed pack: x·y = k, staking, and the Terra crash
 
 ## Files
-- `index.html` — the page (EN / 繁中; `?lang=zh` keeps 繁中 in the URL; each lesson has its own `#id`).
-- `test.js` — `node test.js`. Must pass before any push (CI runs it on every push; push to `main` deploys).
+- `index.html` — the page (EN / 繁中; `?lang=zh` keeps 繁中 in the URL; each lesson has its own `#id`; the Space is at `#space`).
+- `space.js` — the Space (roadmap step 2, OpenDeFi's founding home): tick off each lesson, keep notes. Reads lesson ids and headings from the page's own `<article class="lesson">` elements (no second copy); stores only in this browser (`localStorage` key `opendefi-space-v1`); no network call, no analytics, no numbers; download / load a JSON copy; forget wipes it. Same shape as OpenInsurance's Space (`openinsurance.dawnstudio.app/#space`).
+- `test.js` — `node test.js` (offline). Must pass before any push (CI runs it on every push; push to `main` deploys). `node test.js --live` also checks that the deployed `index.html` and `space.js` match the repo by MD5 and that every Space bridge resolves on the live sibling site (CI runs that weekly).
 
 ## Rules the tests enforce
 - Every lesson is an `<article class="lesson">` with a truth label (`primary` / `secondary` / `unverified`), a `data-checked` date and https sources.
 - `primary` only when every source is on a primary host (`uniswap.org`, `ethereum.org`, `sec.gov`).
 - Worked-example numbers are recomputed from x·y = k by the test; Terra figures must match SEC release 2024-73.
-- STATUS on the page and the `Status:` line here must say what is actually live.
+- STATUS and ROADMAP on the page and the `Status:` line here must say what is actually live.
 - Every string exists in EN and 繁中; no Simplified characters.
+
+## Space rules (test.js fails if any breaks)
+- One source: `space.js` holds no lesson id or heading; rows come from the page's lessons.
+- Private: `space.js` makes no network call and has no analytics hook; its markup carries no `data-cta`.
+- No numbers: the Space types and computes none. Numbers come from code or DawnSci with provenance.
+- No silent loss: a malformed import is refused whole with a reason; entries for a lesson no longer published are kept and counted; blocked storage is detected and the page says so.
+- Bridges: DawnSci (`#oracle`, numbers), OpenTeacher and OpenAcademy (teachers), OpenInsurance's Space (the sibling Space).
+- Not yet: one Dawn account (`@dawn-studio/auth`) to sync the Space across devices — named, not built. No shared `@dawn-studio` Space module exists yet; `space.js` mirrors OpenInsurance's.
