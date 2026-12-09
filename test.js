@@ -481,6 +481,100 @@ function runDA({ dnt = '', off = false } = {}) {
 knownBug(/DA\.setOptOut\(\s*(true|false|![^)]*|[a-z.]+checked)/.test(html.replace(/\/\*[\s\S]*?\*\//g, '')),
   'analytics: index.html says "opt-out in footer/settings" but the page has no control that calls DA.setOptOut — visitors cannot opt out except via Do Not Track');
 
+// --- coverage burn 2026-12-09: the page wires the pool toy and the trap lesson, and their failure paths ----------
+// Fails if: a language switch leaves the trap figures stale or unfilled, a missing traps.js / pool.js stays silent or
+// leaves raw {tokens} on screen, the warning is stacked once per switch, a DawnSci refusal is hidden behind a number,
+// a trap string carries a token traps.js does not know (it would print raw), or the curve draws a partial line.
+function runPageFull(href, { traps = true, pool = true, oracle = DS } = {}) {
+  const els = keys.map(k => ({ dataset: { i: k }, textContent: '' }));
+  const trapEls = els.filter(e => trapKeys.includes(e.dataset.i));
+  const attr = () => { const a = {}; return { a, setAttribute(k, v) { a[k] = String(v); }, onclick: null }; };
+  const byId = { 'b-en': attr(), 'b-zh': attr() };
+  const poolEl = { innerHTML: '' }, poolMounts = [];
+  const trapEl = { id: 'trap-il', inserted: [],
+    getAttribute: k => (new RegExp(k + '="([^"]+)"').exec(trapTag) || [])[1],
+    querySelectorAll: s => (s === '[data-i]' ? trapEls : []),
+    insertAdjacentHTML(pos, h) { this.inserted.push(h); const id = (/id="([^"]+)"/.exec(h) || [])[1]; if (id) byId[id] = { html: h }; },
+    appendChild(w) { byId[w.id] = w; w.parentNode = { removeChild: x => { delete byId[x.id]; } }; } };
+  byId['pool-toy'] = poolEl; byId['trap-il'] = trapEl;
+  const loc = { href };
+  Object.defineProperty(loc, 'search', { get: () => new URL(loc.href).search });
+  const sb = {
+    URL, URLSearchParams, location: loc, history: { replaceState(s, t, u) { loc.href = String(u); } },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    document: { documentElement: { lang: '' }, querySelectorAll: s => (s === '[data-i]' ? els : []), getElementById: id => byId[id] || null,
+      createElement: () => ({ setAttribute() {} }) },
+  };
+  sb.window = sb;
+  sb.DawnSciOracle = oracle;
+  if (traps) sb.OpenDeFiTraps = TR;
+  if (pool) sb.OpenDeFiPool = { mount: (...a) => poolMounts.push(a) };
+  vm.runInNewContext(pageJs, sb);
+  const text = k => els.find(e => e.dataset.i === k).textContent;
+  return { sb, byId, poolEl, poolMounts, trapEl, text };
+}
+{
+  const p = runPageFull('https://opendefi.dawnstudio.app/');
+  ok(p.text('i2').includes('219.09 DAI') && !/\{/.test(p.text('i2')) && !p.byId['trap-il-warn'], 'page: trap lesson filled by DawnSci on load (EN), no warning');
+  p.byId['b-zh'].onclick();
+  ok(p.text('i2').includes('219.09 DAI') && /[一-鿿]/.test(p.text('i2')) && !/\{/.test(p.text('i2')), 'page: 繁中 switch refills the trap lesson from fresh 繁中 strings (no stale EN figures, no raw tokens)');
+  p.byId['b-en'].onclick();
+  ok(p.text('i2') === TR.fill(L.i2[0], DS, tcfg, 'en').text, 'page: switching back to EN shows exactly what traps.js fills from the EN string');
+  ok(p.poolMounts.length === 3 && p.poolMounts.every(a => a[0] === p.poolEl && a[2] === DS && a[3] === p.sb.document) && p.poolMounts.map(a => a[1]).join() === 'en,zh,en',
+    'page: pool toy mounted with DawnSci on load and on every language switch: ' + p.poolMounts.map(a => a[1]));
+}
+{
+  const p = runPageFull('https://opendefi.dawnstudio.app/', { traps: false });
+  ok(trapKeys.every(k => !/\{/.test(p.text(k))) && p.text('i2').includes('—') && !/219|220\.00/.test(p.text('i2')), 'page: traps.js missing → every token shows "—", no raw {token}, no number');
+  p.byId['b-zh'].onclick(); p.byId['b-en'].onclick();
+  ok(p.trapEl.inserted.length === 1 && /could not load/.test(p.byId['trap-il-warn'].html) && /無法載入/.test(p.byId['trap-il-warn'].html), 'page: traps.js missing → one EN + 繁中 warning, not one per language switch');
+  ok(trapKeys.every(k => !/\{/.test(p.text(k))), 'page: traps.js missing → still no raw {token} after switching language');
+}
+{
+  const p = runPageFull('https://opendefi.dawnstudio.app/', { oracle: null });
+  ok(p.text('i2').includes('—') && p.byId['trap-il-warn'] && /could not load/.test(p.byId['trap-il-warn'].textContent), 'page: DawnSci missing → trap lesson shows "—" and says its figures could not load');
+  p.byId['b-zh'].onclick();
+  ok(/本課數字無法載入/.test(p.byId['trap-il-warn'].textContent), 'page: DawnSci missing → the warning follows the language switch into 繁中');
+  ok(p.poolMounts.length === 2 && p.poolMounts.every(a => a[2] === null), 'page: DawnSci missing → pool toy still mounted (it says so itself) with no oracle');
+}
+{
+  const p = runPageFull('https://opendefi.dawnstudio.app/?lang=zh', { pool: false });
+  ok(p.poolEl.innerHTML === '<p class="pool-warn" role="status">The pool toy could not load. ／ Pool 玩具無法載入。</p>', 'page: pool.js missing → #pool-toy says so in EN + 繁中, no crash');
+}
+// traps.js mount: a DawnSci refusal is shown with its reason, in the page's language; it never hides behind a number.
+{
+  const REF = { il: { loss: () => ({ grade: 'R', why: { en: 'ratio out of range', zh: '比率超出範圍' } }) } };
+  const warns = {};
+  const kids = trapKeys.map(k => ({ dataset: { i: k }, textContent: L[k][1] }));
+  const art = { id: 'trap-il', getAttribute: k => (new RegExp(k + '="([^"]+)"').exec(trapTag) || [])[1], querySelectorAll: () => kids,
+    appendChild: w => { warns[w.id] = w; w.parentNode = { removeChild: x => { delete warns[x.id]; } }; } };
+  const doc = { getElementById: id => warns[id] || null, createElement: () => ({ setAttribute() {} }) };
+  const pr = TR.mount(art, 'zh', REF, doc);
+  ok(pr && pr.zh === '比率超出範圍' && warns['trap-il-warn'].textContent === TR.MSG.zh.refused + '比率超出範圍', 'traps mount: DawnSci refusal → 繁中 warning carries DawnSci\'s own reason');
+  ok(kids.every(e => !/\{/.test(e.textContent)) && !/\d\.\d+%/.test(kids.map(e => e.textContent).join(' ').replace(/0\.3%/g, '')), 'traps mount: refusal → no raw token and no loss figure on screen');
+  const prEn = TR.fill('{loss}', { il: { loss: () => ({ grade: 'R', why: { en: 'only-en' } }) } }, tcfg, 'en');
+  ok(prEn.text === '—' && prEn.problem.en === 'only-en', 'traps fill: refusal with an EN-only reason still yields "—" and carries the reason');
+}
+// Every token in every trap string is one traps.js knows: an unknown {token} would be printed raw to the learner.
+trapKeys.forEach(k => [0, 1].forEach(i => {
+  const f = TR.fill(L[k][i], DS, tcfg, ['en', 'zh'][i]);
+  ok(f.problem === null && !/[{}]/.test(f.text), 'trap string ' + k + ' (' + ['EN', '繁中'][i] + '): every token filled by DawnSci, none printed raw');
+}));
+ok(TR.fill('{hodl}', DS, tcfg, 'en').text === '{hodl}', 'traps fill: an unknown token is left visible (so the string guard above is what catches a typo)');
+// The curve never draws a partial line: one refusal anywhere on the slider range and there is no curve at all.
+{
+  let n = 0;
+  const HALF = { XYK_FEES: [0, 0.003], xyk: { swap: a => (++n > 10 ? { grade: 'R', why: { en: 'x', zh: 'x' } } : { grade: 'A', x1: cfg.x - a.out, y1: cfg.y + a.out }) } };
+  ok(PL.curve(HALF, cfg, false) === null && PL.svgHTML('en', cfg, null, { grade: 'A', x1: 9, y1: 1 }) === '', 'pool curve: DawnSci refuses part of the range → no curve drawn, not a partial one');
+  const pts = PL.curve(DS, cfg, false);
+  ok(Math.abs(pts.at(-1).x - (cfg.x - cfg.max)) < 1e-9, 'pool curve: reaches the slider max exactly (' + cfg.max + ' ETH out), float steps do not drop the last point');
+}
+// Bridges tell the truth about DawnSci: since roadmap step 5 the impermanent-loss figures come from DawnSci il.loss.
+// Reported, not fixed (coverage burn is test-only). Counted as KNOWN BUG so CI stays green until the copy is updated.
+const dsBridge = SP.BRIDGES.find(b => b.id === 'dawnsci') || {};
+knownBug(!(typeof IL === 'function' && (/impermanent loss (are|is) not in it/i.test(dsBridge.en || '') || /impermanent loss 尚未/.test(dsBridge.zh || ''))),
+  'space.js: the DawnSci bridge says "impermanent loss is not in it yet" (EN + 繁中), but DawnSci il.loss exists and computes every #trap-il figure');
+
 // --- live --------------------------------------------------------------------------------
 async function live() {
   const md5 = b => require('crypto').createHash('md5').update(b).digest('hex');
