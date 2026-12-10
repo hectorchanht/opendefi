@@ -1,4 +1,5 @@
-/* OpenDeFi trap lessons — roadmap step 5: impermanent loss (#trap-il); roadmap step 6: fake APY (#trap-apy).
+/* OpenDeFi trap lessons — roadmap step 5: impermanent loss (#trap-il); roadmap step 6: fake APY (#trap-apy);
+ * roadmap step 7: leverage liquidation (#trap-liq).
  * Every figure in the lesson comes from DawnSci's Grade A function il.loss
  * (https://dawnsci.dawnstudio.app/oracle.js, repo hectorchanht/dawnsci, recomputed there from two
  * xyk.swap pool states). The lesson's strings hold tokens, not numbers; this file fills them:
@@ -11,6 +12,12 @@
  *  - {rate} {n} {dep}  the sourced case's inputs, read from data-rate / data-n / data-dep (rate per period, periods a year, deposit)
  *  - {apr} {apy} {growth} {end} {dbl}  DawnSci's answer: simple yearly rate, compounded yearly yield, ×growth, the deposit after a year, periods to double
  *  - {L:R} {d:R}       a ladder row: the per-period rate R as a label, and the APY DawnSci gives for R over n periods
+ * The leverage-liquidation lesson (#trap-liq) takes every figure from DawnSci's Grade A function liq.price
+ * (recomputed there with exact BigInt fractions and a price bracket). Its tokens:
+ *  - {ltv0} {thr} {coll} {p0} {debt}  the case's inputs, read from data-ltv0 / data-thr / data-coll / data-p0
+ *    (starting loan-to-value, the margin-call LTV, coins deposited, one coin's price); debt = ltv0 · coll · p0
+ *  - {liq} {drop} {hf}  DawnSci's answer: the coin price at the margin call, the fall to reach it, the starting health factor
+ *  - {L:V} {d:V}       a ladder row: starting LTV V as a label, and the fall DawnSci gives before the margin call
  * It types no formula: a fake DawnSci with deliberately wrong answers must show through unchanged (test.js).
  * If DawnSci did not load, or refuses an input, every token shows "—" and the lesson says why. No number is guessed.
  * Exposes window.OpenDeFiTraps and module.exports for tests.
@@ -95,9 +102,45 @@
     var g = function (k) { return Number(el.getAttribute('data-' + k)); };
     return { rate: g('rate'), n: g('n'), dep: g('dep') };
   }
+  // fillLiq(text, D, cfg, lang) → { text, problem } — the leverage-liquidation lesson. Same contract as fill().
+  function liqOf(D) { return D && D.liq && typeof D.liq.price === 'function' ? D.liq.price : null; }
+  function fillLiq(text, D, cfg, lang) {
+    var F = liqOf(D), problem = null;
+    if (!F) problem = 'down';
+    var memo = {};
+    function ask(ltv) {
+      if (!F) return null;
+      if (!(ltv in memo)) memo[ltv] = F({ collateral: cfg.coll, debt: ltv * cfg.coll * cfg.p0, threshold: cfg.thr, price: cfg.p0 });
+      var a = memo[ltv];
+      if (!a || a.grade !== 'A') { if (!problem) problem = (a && a.why) || 'down'; return null; }
+      return a;
+    }
+    var pc = function (v, d) { return num(v * 100, d) + '%'; };
+    var out = String(text).replace(/\{(L:|d:)?([a-z0-9.]+)\}/g, function (m, row, k) {
+      if (row === 'L:') return trim(Number(k) * 100) + '%';
+      if (row === 'd:') { var a = ask(Number(k)); return a ? pc(a.drop, 1) : DASH; }
+      if (k === 'ltv0') return trim(cfg.ltv0 * 100) + '%';
+      if (k === 'thr') return trim(cfg.thr * 100) + '%';
+      if (k === 'coll') return trim(cfg.coll);
+      if (k === 'p0') return trim(cfg.p0);
+      if (k === 'debt') return trim(cfg.ltv0 * cfg.coll * cfg.p0);
+      var c = ask(cfg.ltv0);
+      if (!c) return DASH;
+      if (k === 'liq') return num(c.liqPrice, 0);
+      if (k === 'drop') return pc(c.drop, 1);
+      if (k === 'hf') return num(c.health, 2);
+      return m;
+    });
+    return { text: out, problem: problem };
+  }
+  function configLiq(el) {
+    var g = function (k) { return Number(el.getAttribute('data-' + k)); };
+    return { ltv0: g('ltv0'), thr: g('thr'), coll: g('coll'), p0: g('p0') };
+  }
   // Each trap lesson: its article id → how to read its inputs and fill its strings.
   var LESSONS = { 'trap-il': { config: function (el) { return config(el); }, fill: function (t, D, c, l) { return fill(t, D, c, l); } },
-                  'trap-apy': { config: configApy, fill: fillApy } };
+                  'trap-apy': { config: configApy, fill: fillApy },
+                  'trap-liq': { config: configLiq, fill: fillLiq } };
 
   function config(el) {
     var g = function (k) { return Number(el.getAttribute('data-' + k)); };
@@ -120,7 +163,7 @@
     return problem;
   }
 
-  var api = { fill: fill, config: config, fillApy: fillApy, configApy: configApy, LESSONS: Object.keys(LESSONS), mount: mount, MSG: MSG };
+  var api = { fill: fill, config: config, fillApy: fillApy, configApy: configApy, fillLiq: fillLiq, configLiq: configLiq, LESSONS: Object.keys(LESSONS), mount: mount, MSG: MSG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.OpenDeFiTraps = api;
 })(typeof window !== 'undefined' ? window : this);

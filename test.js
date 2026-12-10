@@ -46,7 +46,7 @@ function lessons(doc) {
       sources: [...a[4].matchAll(/<p class="src">(.*?)<\/p>/gs)].flatMap(s => [...s[1].matchAll(/href="([^"]+)"/g)].map(h => h[1])) }));
 }
 const ls = lessons(html);
-ok(ls.map(l => l.id).join(',') === 'xyk,staking,crash-terra-2022,trap-il,trap-apy', 'lessons = seed pack (x·y=k, staking, one crash) + the traps (impermanent loss, fake APY): ' + ls.map(l => l.id));
+ok(ls.map(l => l.id).join(',') === 'xyk,staking,crash-terra-2022,trap-il,trap-apy,trap-liq', 'lessons = seed pack (x·y=k, staking, one crash) + the traps (impermanent loss, fake APY, leverage liquidation): ' + ls.map(l => l.id));
 ok((html.match(/<article class="lesson"/g) || []).length === ls.length, 'every <article class="lesson"> on the page is parsed and checked (none slips past the label/source guard)');
 ls.forEach(l => ok(lessonProblems(l).length === 0, 'lesson ' + l.id + ': ' + lessonProblems(l).join('; ')));
 ls.forEach(l => ok(l.body.includes('href="#' + l.id + '"'), 'lesson ' + l.id + ' heading links to its own URL (#' + l.id + ')'));
@@ -65,7 +65,7 @@ ok(lessonProblems({ label: 'primary', checked: '', sources: ['https://ethereum.o
 // The MD5 pin turns red the moment DawnSci's copy changes, so every change there is re-read here first.
 // DAWNSCI_FILE=<path> tests against a local checkout; DAWNSCI_URL=<url> against a preview.
 const DAWNSCI_URL = 'https://dawnsci.dawnstudio.app/oracle.js';
-const DAWNSCI_MD5 = '7db660fc02e67c290a6dd898cb2d5c5f'; // re-pinned 2026-12-09 for apy.fromRate / apy.fromApr (hectorchanht/dawnsci@1989677)
+const DAWNSCI_MD5 = '8b374d826f7722730c8d3f41dba6283d'; // re-pinned 2026-12-09 for liq.price / liq.health (hectorchanht/dawnsci@294e378)
 function loadDawnSci() {
   let src;
   if (process.env.DAWNSCI_FILE) src = fs.readFileSync(process.env.DAWNSCI_FILE);
@@ -103,9 +103,9 @@ ok(/\$40 billion/.test(L.c2[0]) && /400 億/.test(L.c2[1]) && /\$4\.5 billion/.t
 // --- STATUS stays true ----------------------------------------------------------
 ok(!/No features are live|first release in preparation/i.test(L.k7[0] + L.k13[0]), 'STATUS no longer says nothing is live');
 ok(/x·y = k/.test(L.k7[0]) && /DawnSci/.test(L.k7[0]) && /x·y = k/.test(L.k7[1]) && /DawnSci/.test(L.k7[1]), 'STATUS pill names what is new and live: the pool toy, numbers by DawnSci');
-ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /first trap lesson, impermanent loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[1]) && /second trap lesson, fake APY/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[1]) && /Grilling done/.test(L.k13[0]) && /Next: the third trap lesson, leverage liquidation/.test(L.k13[0]) && /下一步：第三課陷阱，槓桿清算/.test(L.k13[1]) && !/Not live yet:[^.]*(impermanent loss|APY)/.test(L.k13[0]) && !/尚未上線：[^。]*APY/.test(L.k13[1]), 'STATUS names what is live (pack + Space + pool toy + two traps), grilling done, and what is next (leverage liquidation)');
-ok(/^Second trap lesson live — fake APY/.test(L.k7[0]) && /^第二課陷阱已上線——假 APY/.test(L.k7[1]) && /impermanent loss/.test(L.k7[0]) && /impermanent loss/.test(L.k7[1]) && /pool toy/.test(L.k7[0]) && /pool 玩具/.test(L.k7[1]), 'STATUS pill names the second trap lesson (and keeps the first trap and the pool toy)');
-ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — live/.test(L.k4[0]) && /6\. The second trap lesson, fake APY — live/.test(L.k4[0]) && /7\. The third trap lesson, leverage liquidation — next/.test(L.k4[0]) && /5\. 首課陷阱——已上線.*6\. 第二課陷阱：假 APY——已上線.*7\. 第三課陷阱：槓桿清算[^—]*——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, steps 4 (pool toy), 5 (first trap) and 6 (fake APY) live, step 7 (leverage liquidation) next');
+ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /first trap lesson, impermanent loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[1]) && /second trap lesson, fake APY/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[1]) && /third trap lesson, leverage liquidation/.test(L.k13[0]) && /liq\.price/.test(L.k13[0]) && /第三課陷阱：槓桿清算/.test(L.k13[1]) && /liq\.price/.test(L.k13[1]) && /Grilling done/.test(L.k13[0]) && /Next: the fourth trap lesson, rug pulls/.test(L.k13[0]) && /下一步：第四課陷阱，rug pull/.test(L.k13[1]) && !/Not live yet:[^.]*(impermanent loss|APY|liquidation)/.test(L.k13[0]) && !/尚未上線：[^。]*(APY|liquidation|清算)/.test(L.k13[1]), 'STATUS names what is live (pack + Space + pool toy + three traps), grilling done, and what is next (rug pulls)');
+ok(/^Third trap lesson live — leverage liquidation/.test(L.k7[0]) && /^第三課陷阱已上線——槓桿清算/.test(L.k7[1]) && /impermanent loss, fake APY/.test(L.k7[0]) && /impermanent loss、假 APY/.test(L.k7[1]) && /pool toy/.test(L.k7[0]) && /pool 玩具/.test(L.k7[1]), 'STATUS pill names the third trap lesson (and keeps the earlier traps and the pool toy)');
+ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — live/.test(L.k4[0]) && /6\. The second trap lesson, fake APY — live/.test(L.k4[0]) && /7\. The third trap lesson, leverage liquidation — live/.test(L.k4[0]) && /8\. The fourth trap lesson, rug pulls — next/.test(L.k4[0]) && /5\. 首課陷阱——已上線.*6\. 第二課陷阱：假 APY——已上線.*7\. 第三課陷阱：槓桿清算[^—]*——已上線.*8\. 第四課陷阱：rug pull——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, steps 4 (pool toy), 5 (first trap), 6 (fake APY) and 7 (leverage liquidation) live, step 8 (rug pulls) next');
 
 // --- the grilling record (roadmap step 3) stays honest ---------------------------
 // Fails if: the page says grilling is done but the record is missing, a decision has no state,
@@ -418,8 +418,76 @@ ok(TR.fillApy('{hodl}', DS, acfg, 'en').text === '{hodl}', 'fillApy: an unknown 
   kids.forEach((e, j) => { e.textContent = L[apyKeys[j]][0]; });
   ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-apy-warn'] && kids.find(e => e.dataset.i === 'a2').textContent.includes('1,095%'), 'mount #trap-apy with DawnSci: figures filled, warning cleared');
 }
-ok(TR.LESSONS.join() === 'trap-il,trap-apy' && /\['trap-il','trap-apy'\]\.forEach/.test(html), 'page mounts every trap lesson traps.js knows (trap-il, trap-apy)');
+ok(TR.LESSONS.join() === 'trap-il,trap-apy,trap-liq' && /\['trap-il','trap-apy','trap-liq'\]\.forEach/.test(html), 'page mounts every trap lesson traps.js knows (trap-il, trap-apy, trap-liq)');
 ok(/fake-APY lesson/.test(readme) && /apy\.fromRate/.test(readme) && /2024-134/.test(readme), 'README documents the fake-APY lesson and its source');
+
+// --- the third trap lesson (roadmap step 7): leverage liquidation, every figure from DawnSci liq.price ----------
+// Fails if: a figure is typed into the lesson, traps.js keeps its own liquidation formula, a figure is not what
+// DawnSci returned, the case's lines stop matching what Salt's SEC filing prints, or a failed load / refusal hides behind a number.
+const LIQF = DS.liq && DS.liq.price;
+ok(typeof LIQF === 'function', 'DawnSci exports liq.price');
+const tlq = ls.find(l => l.id === 'trap-liq');
+const SALT_F10 = 'https://www.sec.gov/Archives/edgar/data/1686400/000143774921011871/slbc20210505_1012g.htm';
+ok(!!tlq && tlq.label === 'primary' && tlq.sources.length >= 1 && tlq.sources.every(isPrimary), 'trap-liq lesson is primary-labelled, every source on a primary host (sec.gov, the lender\'s filing with the regulator): ' + (tlq ? tlq.sources : 'missing'));
+ok(!!tlq && tlq.sources.includes(SALT_F10), 'trap-liq cites Salt Blockchain\'s Form 10 on sec.gov (EDGAR)');
+ok(!!tlq && tlq.checked === '2026-12-09' && /2026-12-09/.test(L.lp9[0]) && /2026-12-09/.test(L.lp9[1]) && tlq.body.includes('data-i="lp9"'), 'trap-liq pill shows the date its source was checked');
+const liqTag = (/<article class="lesson" id="trap-liq"[^>]*>/.exec(html) || [''])[0];
+const lcfgEl = { getAttribute: k => (new RegExp(k + '="([^"]+)"').exec(liqTag) || [])[1] };
+const lcfg = TR.configLiq(lcfgEl);
+// Salt Blockchain Form 10 (filed May 2021, Item 1, "Digital Asset-Backed Loans"; checked 2026-12-09) prints: "Salt Lending
+// originates loans with a loan-to-value ratio below 70% … borrowers are alerted of margin call requirements starting at an
+// 83.33% loan-to-value ratio", and "Salt Lending has the ability to sell the borrower's collateral assets to repay the loan
+// principal if a margin call is not cured". The case starts at the origination ceiling and asks where the margin call comes.
+const SALT_PRINTS = { origination: 0.7, marginCall: 0.8333, quote: 'margin call requirements starting at an 83.33% loan-to-value ratio' };
+ok(lcfg.ltv0 === SALT_PRINTS.origination && lcfg.thr === SALT_PRINTS.marginCall && lcfg.coll > 0 && lcfg.p0 > 0, 'the case\'s lines (data-ltv0 / data-thr) are what Salt\'s Form 10 prints — loans "below 70%", "' + SALT_PRINTS.quote + '": ' + JSON.stringify(lcfg));
+ok(/is typically caused by declining values of the underlying digital assets/.test(L.v4[0]) && /通常由相關數碼資產價值下跌引起/.test(L.v4[1]), 'trap-liq quotes the filing\'s own words on timing (margin calls are typically caused by declining values)');
+ok(/illustration/.test(L.v5[0]) && /示例/.test(L.v5[1]) && /Education, never advice/.test(L.v4[0]) && /只是教育，從不構成建議/.test(L.v4[1]), 'trap-liq says the coin price is an illustration (only the LTV lines are sourced) and that it is education, never advice');
+const liqKeys = tlq ? [...tlq.body.matchAll(/data-i="([^"]+)"/g)].map(x => x[1]).filter(k => /^v\d$/.test(k)) : [];
+ok(liqKeys.join(',') === 'v0,v1,v2,v3,v4,v5', 'trap-liq strings: ' + liqKeys);
+// None typed: outside the tokens, the liquidation strings carry no figure at all.
+liqKeys.forEach(k => [0, 1].forEach(i => {
+  const bare = L[k][i].replace(/\{[^}]+\}/g, '');
+  ok(!/\d/.test(bare), 'none typed: ' + k + ' (' + ['EN', '繁中'][i] + ') holds no figure outside DawnSci tokens: ' + (bare.match(/.{0,12}\d.{0,12}/) || [''])[0]);
+}));
+['v2', 'v3', 'v5'].forEach(k => ok((L[k][0].match(/\{[^}]+\}/g) || []).sort().join() === (L[k][1].match(/\{[^}]+\}/g) || []).sort().join(), k + ': EN and 繁中 carry the same DawnSci tokens'));
+[0, 1].forEach(i => [...L.v3[i].matchAll(/\{L:([\d.]+)\}[^{]*\{d:([\d.]+)\}/g)].forEach(m => ok(m[1] === m[2], 'ladder label {L:' + m[1] + '} asks DawnSci about the same starting LTV ({d:' + m[2] + '})')));
+ok((L.v3[0].match(/\{d:/g) || []).length === 4 && (L.v3[0].match(/\{L:/g) || []).length === 4, 'liquidation ladder has four starting LTVs');
+ok(!/threshold\s*\)|\/\s*\(\s*[a-z.]*coll|1\s*-\s*[a-z.]*\/|health\s*=|liqPrice\s*=/.test(trCode), 'one owner: traps.js types no liquidation formula (no debt / (collateral·threshold), no 1 − p/p0, no health =)');
+// Sentinel: a fake DawnSci whose liq.price answers are deliberately wrong. The lesson must show exactly them.
+const LFAKE = { calls: [], liq: { price: a => { LFAKE.calls.push(a); return { grade: 'A', liqPrice: 1234.4, drop: 0.4321, health: 3.21, ltv: 0.5, liquidatable: false }; } } };
+['en', 'zh'].forEach((lg, i) => {
+  const f2 = TR.fillLiq(L.v2[i], LFAKE, lcfg, lg), f3 = TR.fillLiq(L.v3[i], LFAKE, lcfg, lg);
+  ok(f2.problem === null && f2.text.includes('1,234') && f2.text.includes('43.2%') && f2.text.includes('3.21') && !/\{/.test(f2.text), lg + ': liquidation case shows DawnSci\'s answer as given (fake: 1,234 dollars, 43.2% fall, health 3.21): ' + f2.text);
+  ok(!f2.text.includes('8,400') && !f2.text.includes('16.0%') && !f2.text.includes('1.19'), lg + ': traps.js computes nothing itself (true figures must not appear with a fake DawnSci)');
+  ok((f3.text.match(/43\.2%/g) || []).length === 4 && !/\{/.test(f3.text), lg + ': every liquidation ladder figure is DawnSci\'s');
+});
+ok(LFAKE.calls.every(a => a.collateral === lcfg.coll && a.threshold === SALT_PRINTS.marginCall && a.price === lcfg.p0) && [0.25, 0.5, 0.7, 0.8].every(v => LFAKE.calls.some(a => Math.abs(a.debt - v * lcfg.coll * lcfg.p0) < 1e-9)), 'DawnSci is asked about the case (margin call 83.33%) at each starting LTV');
+// Real DawnSci through the lesson: Salt's lines, 70% → 83.33%.
+const lEn = TR.fillLiq(L.v2[0], DS, lcfg, 'en').text, lZh = TR.fillLiq(L.v2[1], DS, lcfg, 'zh').text;
+[lEn, lZh].forEach((t, i) => ok(t.includes('70%') && t.includes('83.33%') && t.includes('10,000') && t.includes('7,000') && t.includes('8,400') && t.includes('16.0%') && t.includes('1.19'), ['EN', '繁中'][i] + ': DawnSci on Salt\'s lines — borrow 7,000 against 10,000 (70%), margin call at 83.33% when the coin hits 8,400, a 16.0% fall, health 1.19 at the start: ' + t));
+const lLadder = TR.fillLiq(L.v3[0], DS, lcfg, 'en').text;
+[['25%', '70.0%'], ['50%', '40.0%'], ['70%', '16.0%'], ['80%', '4.0%']].forEach(([v, d]) => ok(new RegExp(v + '(?: LTV)? → (?:it takes a )?' + d.replace('.', '\\.')).test(lLadder), 'liquidation ladder: start at ' + v + ' LTV → a ' + d + ' fall brings the margin call (DawnSci liq.price): ' + lLadder));
+// No silent breakage: no DawnSci, or a refusal, shows "—" and a reason — never a number.
+['en', 'zh'].forEach((lg, i) => {
+  const d = TR.fillLiq(L.v2[i], null, lcfg, lg);
+  ok(d.problem === 'down' && !/\{|8,400|16\.0|1\.19/.test(d.text) && d.text.includes('—'), lg + ': liquidation lesson, DawnSci missing → every DawnSci figure "—", problem "down"');
+  const REFL = { liq: { price: () => ({ grade: 'R', reason: 'bad-input', why: { en: 'nope-en', zh: 'nope-zh' } }) } };
+  const rf = TR.fillLiq(L.v3[i], REFL, lcfg, lg);
+  ok(rf.problem && rf.problem.en === 'nope-en' && !/\d+\.\d%/.test(rf.text), lg + ': liquidation lesson, DawnSci refusal → no figure, its reason carried');
+  const ok3 = TR.fillLiq(L.v2[i], DS, lcfg, lg);
+  ok(ok3.problem === null && [2, 3, 5].every(n => !/[{}]/.test(TR.fillLiq(L['v' + n][i], DS, lcfg, lg).text)), lg + ': liquidation strings — every token filled by DawnSci, none printed raw');
+});
+ok(TR.fillLiq('{hodl}', DS, lcfg, 'en').text === '{hodl}', 'fillLiq: an unknown token is left visible (the string guard above catches a typo)');
+{ // mount() routes #trap-liq to the liquidation filler and warns on failure.
+  const warns = {};
+  const kids = liqKeys.map(k => ({ dataset: { i: k }, textContent: L[k][0] }));
+  const art = { id: 'trap-liq', getAttribute: lcfgEl.getAttribute, querySelectorAll: () => kids, appendChild: w => { warns[w.id] = w; w.parentNode = { removeChild: x => { delete warns[x.id]; } }; } };
+  const doc = { getElementById: id => warns[id] || null, createElement: () => ({ setAttribute() {} }) };
+  ok(TR.mount(art, 'en', { il: DS.il, apy: DS.apy }, doc) === 'down' && /could not load/.test(warns['trap-liq-warn'].textContent), 'mount #trap-liq with a DawnSci lacking liq.price: says its figures could not load (no other filler)');
+  kids.forEach((e, j) => { e.textContent = L[liqKeys[j]][0]; });
+  ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-liq-warn'] && kids.find(e => e.dataset.i === 'v2').textContent.includes('8,400'), 'mount #trap-liq with DawnSci: figures filled, warning cleared');
+}
+ok(/leverage-liquidation lesson/.test(readme) && /liq\.price/.test(readme) && /Salt/.test(readme), 'README documents the leverage-liquidation lesson and its source');
 
 const pageJs = (/<script>(const L=[\s\S]*?)<\/script>/.exec(html) || [])[1] || '';
 ok(!!pageJs, 'page inline script found');

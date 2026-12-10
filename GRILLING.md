@@ -48,9 +48,11 @@ Step 4 shipped 2026-12-07 (dispatched as a standing order) on the recommended Q1
 
 Step 6 (fake APY, the second trap on the recommended Q2a order) shipped 2026-12-09 as a standing order: `#trap-apy`, case SEC press release 2024-134 (CoinW6, "up to a three percent return per day"). `sec.gov` was already a primary host, so Q2b was not needed and no host was added. Every figure comes from DawnSci `apy.fromRate` (hectorchanht/dawnsci@1989677). Q2a and Q2b stay OPEN; step 7 (leverage liquidation) follows the same recommended order unless the founder changes it.
 
+Step 7 (leverage liquidation, the third trap on the recommended Q2a order) shipped 2026-12-09 as a standing order: `#trap-liq`, case Salt Blockchain Inc.'s Form 10 on EDGAR (May 2021: loans originate "below 70%" LTV, margin call "starting at an 83.33% loan-to-value ratio"). The filing sits on `sec.gov`, already a primary host, so Q2b was not needed and no host was added; Aave / Compound docs (Q2b class i) still wait for the founder. Every figure comes from DawnSci `liq.price` (hectorchanht/dawnsci@294e378). Q2a and Q2b stay OPEN; step 8 (rug pulls) follows the same recommended order unless the founder changes it.
+
 ## Platform Sync check
 
 1. Shared layer — PARTIAL, unchanged: the Space is still a private copy; Q3b files the fix.
-2. One owner per fact — PASS for x·y = k since step 4 (DawnSci `xyk.swap`), impermanent loss since step 5 (`il.loss`) and compounding / APY since step 6 (`apy.fromRate`): the page, the toy, the lessons and `test.js` take every figure from DawnSci.
+2. One owner per fact — PASS for x·y = k since step 4 (DawnSci `xyk.swap`), impermanent loss since step 5 (`il.loss`), compounding / APY since step 6 (`apy.fromRate`) and liquidation prices since step 7 (`liq.price`): the page, the toy, the lessons and `test.js` take every figure from DawnSci.
 3. Bridges named — PASS: DawnSci, OpenTeacher, OpenAcademy, OpenInsurance.
 4. Rebuildable from code — PASS: this record + README + `test.js`.
