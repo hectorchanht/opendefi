@@ -748,11 +748,14 @@ function runDA({ dnt = '', off = false } = {}) {
   ok(!/MY-SECRET-NOTE|opendefi-space|xyk|"done"|progress/.test(blob), 'analytics: no Space note, tick, lesson id or storage key ever leaves the page');
   const outs = evs.filter(e => e.event === 'outbound');
   ok(outs.length === 1 && outs[0].properties.dest === 'dawnsci.dawnstudio.app' && !('url' in outs[0].properties), 'analytics: a bridge click sends only the destination host, once; same-host Space links send nothing');
-  const allowed = ['game', 'product_type', 'game_version', 'lang', 'session_id', 'is_returning', 'platform', '$lib', '$lib_version', 'page', 'dest', 'cta_id', 'days_since_last', 'duration_bucket'];
+  const allowed = ['game', 'product_type', 'game_version', 'lang', 'session_id', 'is_returning', 'platform', '$lib', '$lib_version', 'page', 'dest', 'cta_id', 'days_since_last', 'duration_bucket',
+    // v1.2.0 pseudonymous guardrails (no IP stored, no person profile) — pinned below
+    '$ip', '$geoip_disable', '$process_person_profile'];
   ok(evs.every(e => Object.keys(e.properties).every(k => allowed.includes(k))), 'analytics: every property is on the allow-list');
-  // endSession() sets state.enabled = false, then flush() returns early on !enabled: session_end (and anything
-  // still queued at pagehide) is never sent. Reported, not fixed (test-only burn).
-  knownBug(evs.some(e => e.event === 'session_end'), 'analytics: session_end is never sent — endSession() disables state before flush(), and flush() bails when disabled (index.html Dawn Analytics module)');
+  ok(evs.every(e => e.properties.$ip === '0.0.0.0' && e.properties.$geoip_disable === true && e.properties.$process_person_profile === false),
+    'analytics: every event pins $ip to 0.0.0.0, GeoIP off, no person profile (module v1.2.0 guardrails)');
+  // Fixed in the canonical module v1.2.0 (flush before disable): session_end now goes out at pagehide.
+  ok(evs.some(e => e.event === 'session_end'), 'analytics: session_end is sent at pagehide (module v1.2.0)');
 }
 ['1'].forEach(dnt => { const d = runDA({ dnt }); d.click(d.node({}, d.sb.document, { href: 'https://dawnstudio.app/' })); d.sb.DA.flush(); d.winL.pagehide && d.winL.pagehide();
   ok(d.sent.length === 0 && !('dawn-anon-id' in d.store), 'analytics: Do Not Track = nothing sent, no anon id stored'); });
