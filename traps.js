@@ -1,5 +1,5 @@
 /* OpenDeFi trap lessons — roadmap step 5: impermanent loss (#trap-il); roadmap step 6: fake APY (#trap-apy);
- * roadmap step 7: leverage liquidation (#trap-liq).
+ * roadmap step 7: leverage liquidation (#trap-liq); roadmap step 8: rug pulls (#trap-rug).
  * Every figure in the lesson comes from DawnSci's Grade A function il.loss
  * (https://dawnsci.dawnstudio.app/oracle.js, repo hectorchanht/dawnsci, recomputed there from two
  * xyk.swap pool states). The lesson's strings hold tokens, not numbers; this file fills them:
@@ -18,6 +18,14 @@
  *    (starting loan-to-value, the margin-call LTV, coins deposited, one coin's price); debt = ltv0 · coll · p0
  *  - {liq} {drop} {hf}  DawnSci's answer: the coin price at the margin call, the fall to reach it, the starting health factor
  *  - {L:V} {d:V}       a ladder row: starting LTV V as a label, and the fall DawnSci gives before the margin call
+ * The rug-pull lesson (#trap-rug, roadmap step 8) takes every figure from DawnSci's Grade A function rug.pull
+ * (recomputed there with exact BigInt fractions and replayed through xyk.swap). Its tokens:
+ *  - {x} {y} {usd} {gone} {fall} {s}  read from data-x / data-y / data-usd / data-gone / data-fall / data-share:
+ *    the opening pool (tokens, coin), what it was worth, what the insider took, the fall the source prints, the share pulled
+ *  - {take} {dump} {got} {lefty} {left} {drop}  DawnSci's answer: coin out by the pull, coin out by the dump, the insider's
+ *    total, coin still in the pool, the part of the coin left, the price fall
+ *  - {when}            the month of the pull, from data-when (YYYY-MM), written per language
+ *  - {L:S} {d:S} {k:S}  a ladder row: share S as a label, the fall DawnSci gives for S, the coin left
  * It types no formula: a fake DawnSci with deliberately wrong answers must show through unchanged (test.js).
  * If DawnSci did not load, or refuses an input, every token shows "—" and the lesson says why. No number is guessed.
  * Exposes window.OpenDeFiTraps and module.exports for tests.
@@ -137,10 +145,59 @@
     var g = function (k) { return Number(el.getAttribute('data-' + k)); };
     return { ltv0: g('ltv0'), thr: g('thr'), coll: g('coll'), p0: g('p0') };
   }
+  // when('2021-09', lang) → 'September 2021' / '2021 年 9 月' — the case's month, read from data-when (a date, not a figure).
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function when(ym, lang) {
+    var m = /^(\d{4})-(\d{2})$/.exec(ym || '');
+    if (!m || +m[2] < 1 || +m[2] > 12) return DASH;
+    return lang === 'zh' ? m[1] + ' 年 ' + (+m[2]) + ' 月' : MONTHS[+m[2] - 1] + ' ' + m[1];
+  }
+  // fillRug(text, D, cfg, lang) → { text, problem } — the rug-pull lesson. Same contract as fill().
+  function rugOf(D) { return D && D.rug && typeof D.rug.pull === 'function' ? D.rug.pull : null; }
+  function fillRug(text, D, cfg, lang) {
+    var F = rugOf(D), problem = null;
+    if (!F) problem = 'down';
+    var memo = {};
+    function ask(share) {
+      if (!F) return null;
+      if (!(share in memo)) memo[share] = F({ x: cfg.x, y: cfg.y, share: share, fee: 0 });
+      var a = memo[share];
+      if (!a || a.grade !== 'A') { if (!problem) problem = (a && a.why) || 'down'; return null; }
+      return a;
+    }
+    var pc = function (v, d) { return num(v * 100, d) + '%'; };
+    var out = String(text).replace(/\{(L:|d:|k:)?([a-z0-9.]+)\}/g, function (m, row, k) {
+      if (row === 'L:') return trim(Number(k) * 100) + '%';
+      if (row === 'd:') { var a = ask(Number(k)); return a ? pc(a.drop, 1) : DASH; }
+      if (row === 'k:') { var b = ask(Number(k)); return b ? pc(b.left, 0) : DASH; }
+      if (k === 'x') return trim(cfg.x);
+      if (k === 'y') return trim(cfg.y);
+      if (k === 'usd') return trim(cfg.usd);
+      if (k === 'gone') return trim(cfg.gone);
+      if (k === 'fall') return trim(cfg.fall * 100) + '%';
+      if (k === 's') return trim(cfg.share * 100) + '%';
+      if (k === 'when') return when(cfg.when, lang);
+      var c = ask(cfg.share);
+      if (!c) return DASH;
+      if (k === 'take') return trim(c.takeY);
+      if (k === 'dump') return trim(c.dumpY);
+      if (k === 'got') return trim(c.gotY);
+      if (k === 'lefty') return trim(c.y1);
+      if (k === 'left') return pc(c.left, 0);
+      if (k === 'drop') return pc(c.drop, 0);
+      return m;
+    });
+    return { text: out, problem: problem };
+  }
+  function configRug(el) {
+    var g = function (k) { return Number(el.getAttribute('data-' + k)); };
+    return { x: g('x'), y: g('y'), usd: g('usd'), gone: g('gone'), fall: g('fall'), share: g('share'), when: el.getAttribute('data-when') || '' };
+  }
   // Each trap lesson: its article id → how to read its inputs and fill its strings.
   var LESSONS = { 'trap-il': { config: function (el) { return config(el); }, fill: function (t, D, c, l) { return fill(t, D, c, l); } },
                   'trap-apy': { config: configApy, fill: fillApy },
-                  'trap-liq': { config: configLiq, fill: fillLiq } };
+                  'trap-liq': { config: configLiq, fill: fillLiq },
+                  'trap-rug': { config: configRug, fill: fillRug } };
 
   function config(el) {
     var g = function (k) { return Number(el.getAttribute('data-' + k)); };
@@ -163,7 +220,7 @@
     return problem;
   }
 
-  var api = { fill: fill, config: config, fillApy: fillApy, configApy: configApy, fillLiq: fillLiq, configLiq: configLiq, LESSONS: Object.keys(LESSONS), mount: mount, MSG: MSG };
+  var api = { fill: fill, config: config, fillApy: fillApy, configApy: configApy, fillLiq: fillLiq, configLiq: configLiq, fillRug: fillRug, configRug: configRug, LESSONS: Object.keys(LESSONS), mount: mount, MSG: MSG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.OpenDeFiTraps = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -50,9 +50,11 @@ Step 6 (fake APY, the second trap on the recommended Q2a order) shipped 2026-12-
 
 Step 7 (leverage liquidation, the third trap on the recommended Q2a order) shipped 2026-12-09 as a standing order: `#trap-liq`, case Salt Blockchain Inc.'s Form 10 on EDGAR (May 2021: loans originate "below 70%" LTV, margin call "starting at an 83.33% loan-to-value ratio"). The filing sits on `sec.gov`, already a primary host, so Q2b was not needed and no host was added; Aave / Compound docs (Q2b class i) still wait for the founder. Every figure comes from DawnSci `liq.price` (hectorchanht/dawnsci@294e378). Q2a and Q2b stay OPEN; step 8 (rug pulls) follows the same recommended order unless the founder changes it.
 
+Step 8 (rug pulls, the fourth trap on the recommended Q2a order) shipped 2026-12-09 as a standing order: `#trap-rug`, case SEC v. Eric Zhu (Litigation Release 26223 and the complaint, Jan 2025: the Game Coin pool opened with 55 billion GME and 100 BNB; unlocked LP tokens used to withdraw and dump; about $553,000 taken, "an approximate 12% decline in the price"). Both sit on `sec.gov`, already a primary host, so Q2b was not needed and no host was added; DOJ rug-pull cases (`justice.gov`, Q2b class ii) still wait for the founder. Every figure comes from DawnSci `rug.pull` (hectorchanht/dawnsci@8cbaa7e), added because no existing function gave a pull-then-dump; its dump is replayed through `xyk.swap` in DawnSci's tests. Q2a and Q2b stay OPEN; step 9 (bridge hacks) follows the same recommended order unless the founder changes it.
+
 ## Platform Sync check
 
 1. Shared layer — PARTIAL, unchanged: the Space is still a private copy; Q3b files the fix.
-2. One owner per fact — PASS for x·y = k since step 4 (DawnSci `xyk.swap`), impermanent loss since step 5 (`il.loss`), compounding / APY since step 6 (`apy.fromRate`) and liquidation prices since step 7 (`liq.price`): the page, the toy, the lessons and `test.js` take every figure from DawnSci.
+2. One owner per fact — PASS for x·y = k since step 4 (DawnSci `xyk.swap`), impermanent loss since step 5 (`il.loss`), compounding / APY since step 6 (`apy.fromRate`), liquidation prices since step 7 (`liq.price`) and rug pulls since step 8 (`rug.pull`): the page, the toy, the lessons and `test.js` take every figure from DawnSci.
 3. Bridges named — PASS: DawnSci, OpenTeacher, OpenAcademy, OpenInsurance.
 4. Rebuildable from code — PASS: this record + README + `test.js`.

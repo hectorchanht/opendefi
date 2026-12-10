@@ -46,7 +46,7 @@ function lessons(doc) {
       sources: [...a[4].matchAll(/<p class="src">(.*?)<\/p>/gs)].flatMap(s => [...s[1].matchAll(/href="([^"]+)"/g)].map(h => h[1])) }));
 }
 const ls = lessons(html);
-ok(ls.map(l => l.id).join(',') === 'xyk,staking,crash-terra-2022,trap-il,trap-apy,trap-liq', 'lessons = seed pack (x·y=k, staking, one crash) + the traps (impermanent loss, fake APY, leverage liquidation): ' + ls.map(l => l.id));
+ok(ls.map(l => l.id).join(',') === 'xyk,staking,crash-terra-2022,trap-il,trap-apy,trap-liq,trap-rug', 'lessons = seed pack (x·y=k, staking, one crash) + the traps (impermanent loss, fake APY, leverage liquidation, rug pulls): ' + ls.map(l => l.id));
 ok((html.match(/<article class="lesson"/g) || []).length === ls.length, 'every <article class="lesson"> on the page is parsed and checked (none slips past the label/source guard)');
 ls.forEach(l => ok(lessonProblems(l).length === 0, 'lesson ' + l.id + ': ' + lessonProblems(l).join('; ')));
 ls.forEach(l => ok(l.body.includes('href="#' + l.id + '"'), 'lesson ' + l.id + ' heading links to its own URL (#' + l.id + ')'));
@@ -65,7 +65,7 @@ ok(lessonProblems({ label: 'primary', checked: '', sources: ['https://ethereum.o
 // The MD5 pin turns red the moment DawnSci's copy changes, so every change there is re-read here first.
 // DAWNSCI_FILE=<path> tests against a local checkout; DAWNSCI_URL=<url> against a preview.
 const DAWNSCI_URL = 'https://dawnsci.dawnstudio.app/oracle.js';
-const DAWNSCI_MD5 = '8b374d826f7722730c8d3f41dba6283d'; // re-pinned 2026-12-09 for liq.price / liq.health (hectorchanht/dawnsci@294e378)
+const DAWNSCI_MD5 = 'f597a0d4d9444f1ebb5e430cd245a85e'; // re-pinned 2026-12-09 for rug.pull (hectorchanht/dawnsci@8cbaa7e)
 function loadDawnSci() {
   let src;
   if (process.env.DAWNSCI_FILE) src = fs.readFileSync(process.env.DAWNSCI_FILE);
@@ -103,9 +103,9 @@ ok(/\$40 billion/.test(L.c2[0]) && /400 億/.test(L.c2[1]) && /\$4\.5 billion/.t
 // --- STATUS stays true ----------------------------------------------------------
 ok(!/No features are live|first release in preparation/i.test(L.k7[0] + L.k13[0]), 'STATUS no longer says nothing is live');
 ok(/x·y = k/.test(L.k7[0]) && /DawnSci/.test(L.k7[0]) && /x·y = k/.test(L.k7[1]) && /DawnSci/.test(L.k7[1]), 'STATUS pill names what is new and live: the pool toy, numbers by DawnSci');
-ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /first trap lesson, impermanent loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[1]) && /second trap lesson, fake APY/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[1]) && /third trap lesson, leverage liquidation/.test(L.k13[0]) && /liq\.price/.test(L.k13[0]) && /第三課陷阱：槓桿清算/.test(L.k13[1]) && /liq\.price/.test(L.k13[1]) && /Grilling done/.test(L.k13[0]) && /Next: the fourth trap lesson, rug pulls/.test(L.k13[0]) && /下一步：第四課陷阱，rug pull/.test(L.k13[1]) && !/Not live yet:[^.]*(impermanent loss|APY|liquidation)/.test(L.k13[0]) && !/尚未上線：[^。]*(APY|liquidation|清算)/.test(L.k13[1]), 'STATUS names what is live (pack + Space + pool toy + three traps), grilling done, and what is next (rug pulls)');
-ok(/^Third trap lesson live — leverage liquidation/.test(L.k7[0]) && /^第三課陷阱已上線——槓桿清算/.test(L.k7[1]) && /impermanent loss, fake APY/.test(L.k7[0]) && /impermanent loss、假 APY/.test(L.k7[1]) && /pool toy/.test(L.k7[0]) && /pool 玩具/.test(L.k7[1]), 'STATUS pill names the third trap lesson (and keeps the earlier traps and the pool toy)');
-ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — live/.test(L.k4[0]) && /6\. The second trap lesson, fake APY — live/.test(L.k4[0]) && /7\. The third trap lesson, leverage liquidation — live/.test(L.k4[0]) && /8\. The fourth trap lesson, rug pulls — next/.test(L.k4[0]) && /5\. 首課陷阱——已上線.*6\. 第二課陷阱：假 APY——已上線.*7\. 第三課陷阱：槓桿清算[^—]*——已上線.*8\. 第四課陷阱：rug pull——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, steps 4 (pool toy), 5 (first trap), 6 (fake APY) and 7 (leverage liquidation) live, step 8 (rug pulls) next');
+ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /first trap lesson, impermanent loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[1]) && /second trap lesson, fake APY/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[1]) && /third trap lesson, leverage liquidation/.test(L.k13[0]) && /liq\.price/.test(L.k13[0]) && /第三課陷阱：槓桿清算/.test(L.k13[1]) && /liq\.price/.test(L.k13[1]) && /fourth trap lesson, rug pulls/.test(L.k13[0]) && /rug\.pull/.test(L.k13[0]) && /第四課陷阱：rug pull/.test(L.k13[1]) && /rug\.pull/.test(L.k13[1]) && /Grilling done/.test(L.k13[0]) && /Next: the fifth trap lesson, bridge hacks/.test(L.k13[0]) && /下一步：第五課陷阱，跨鏈橋被盜/.test(L.k13[1]) && !/Not live yet:[^.]*(impermanent loss|APY|liquidation|rug)/.test(L.k13[0]) && !/尚未上線：[^。]*(APY|liquidation|清算|rug)/.test(L.k13[1]), 'STATUS names what is live (pack + Space + pool toy + four traps), grilling done, and what is next (bridge hacks)');
+ok(/^Fourth trap lesson live — rug pulls/.test(L.k7[0]) && /^第四課陷阱已上線——rug pull/.test(L.k7[1]) && /impermanent loss, fake APY, leverage liquidation/.test(L.k7[0]) && /impermanent loss、假 APY、槓桿清算/.test(L.k7[1]) && /pool toy/.test(L.k7[0]) && /pool 玩具/.test(L.k7[1]), 'STATUS pill names the fourth trap lesson (and keeps the earlier traps and the pool toy)');
+ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — live/.test(L.k4[0]) && /6\. The second trap lesson, fake APY — live/.test(L.k4[0]) && /7\. The third trap lesson, leverage liquidation — live/.test(L.k4[0]) && /8\. The fourth trap lesson, rug pulls — live/.test(L.k4[0]) && /9\. The fifth trap lesson, bridge hacks — next/.test(L.k4[0]) && /5\. 首課陷阱——已上線.*6\. 第二課陷阱：假 APY——已上線.*7\. 第三課陷阱：槓桿清算[^—]*——已上線.*8\. 第四課陷阱：rug pull——已上線.*9\. 第五課陷阱：跨鏈橋被盜[^—]*——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, steps 4-8 (pool toy, four traps: impermanent loss, fake APY, leverage liquidation, rug pulls) live, step 9 (bridge hacks) next');
 
 // --- the grilling record (roadmap step 3) stays honest ---------------------------
 // Fails if: the page says grilling is done but the record is missing, a decision has no state,
@@ -418,7 +418,7 @@ ok(TR.fillApy('{hodl}', DS, acfg, 'en').text === '{hodl}', 'fillApy: an unknown 
   kids.forEach((e, j) => { e.textContent = L[apyKeys[j]][0]; });
   ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-apy-warn'] && kids.find(e => e.dataset.i === 'a2').textContent.includes('1,095%'), 'mount #trap-apy with DawnSci: figures filled, warning cleared');
 }
-ok(TR.LESSONS.join() === 'trap-il,trap-apy,trap-liq' && /\['trap-il','trap-apy','trap-liq'\]\.forEach/.test(html), 'page mounts every trap lesson traps.js knows (trap-il, trap-apy, trap-liq)');
+ok(TR.LESSONS.join() === 'trap-il,trap-apy,trap-liq,trap-rug' && /\['trap-il','trap-apy','trap-liq','trap-rug'\]\.forEach/.test(html), 'page mounts every trap lesson traps.js knows (trap-il, trap-apy, trap-liq, trap-rug)');
 ok(/fake-APY lesson/.test(readme) && /apy\.fromRate/.test(readme) && /2024-134/.test(readme), 'README documents the fake-APY lesson and its source');
 
 // --- the third trap lesson (roadmap step 7): leverage liquidation, every figure from DawnSci liq.price ----------
@@ -488,6 +488,79 @@ ok(TR.fillLiq('{hodl}', DS, lcfg, 'en').text === '{hodl}', 'fillLiq: an unknown 
   ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-liq-warn'] && kids.find(e => e.dataset.i === 'v2').textContent.includes('8,400'), 'mount #trap-liq with DawnSci: figures filled, warning cleared');
 }
 ok(/leverage-liquidation lesson/.test(readme) && /liq\.price/.test(readme) && /Salt/.test(readme), 'README documents the leverage-liquidation lesson and its source');
+
+// --- the fourth trap lesson (roadmap step 8): rug pulls, every figure from DawnSci rug.pull ----------
+// Fails if: a figure is typed into the lesson, traps.js keeps its own pool / rug formula, a figure is not what
+// DawnSci returned, the case's numbers stop matching what the SEC prints, or a failed load / refusal hides behind a number.
+const RUGF = DS.rug && DS.rug.pull;
+ok(typeof RUGF === 'function', 'DawnSci exports rug.pull');
+const trg = ls.find(l => l.id === 'trap-rug');
+const ZHU_LR = 'https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26223', ZHU_COMP = 'https://www.sec.gov/files/litigation/complaints/2025/comp26223.pdf';
+ok(!!trg && trg.label === 'primary' && trg.sources.length >= 1 && trg.sources.every(isPrimary), 'trap-rug lesson is primary-labelled, every source on a primary host (sec.gov, a regulator — no new host class, GRILLING Q2b untouched): ' + (trg ? trg.sources : 'missing'));
+ok(!!trg && trg.sources.includes(ZHU_LR) && trg.sources.includes(ZHU_COMP), 'trap-rug cites SEC Litigation Release 26223 and the complaint (SEC v. Eric Zhu)');
+ok(!!trg && trg.checked === '2026-12-09' && /2026-12-09/.test(L.lp10[0]) && /2026-12-09/.test(L.lp10[1]) && trg.body.includes('data-i="lp10"'), 'trap-rug pill shows the date its source was checked');
+const rugTag = (/<article class="lesson" id="trap-rug"[^>]*>/.exec(html) || [''])[0];
+const rcfgEl = { getAttribute: k => (new RegExp(k + '="([^"]+)"').exec(rugTag) || [])[1] };
+const rcfg = TR.configRug(rcfgEl);
+// SEC v. Eric Zhu, No. 3:25-cv-00054 (M.D. La., filed 16 Jan 2025; checked 2026-12-09). The complaint prints (¶50) "Zhu deposited
+// the remaining 55 billion GME tokens into the GME Liquidity Pool. Zhu also deposited into the Pool 100 BNB … worth the equivalent of
+// approximately $28,196"; (¶59) "On September 17, 2021 and September 18, 2021 … Zhu used the unlocked LP tokens to withdraw GME and
+// BNB"; (¶60) "Zhu's sales of GME caused an approximate 12% decline in the price of GME, and caused panic and suspicion among GME
+// investors"; (¶61) "worth approximately $553,000". Litigation Release 26223 prints the same $553,000 and 12%.
+const ZHU_PRINTS = { x: 55e9, y: 100, usd: 28196, gone: 553000, fall: 0.12, when: '2021-09' };
+ok(Object.keys(ZHU_PRINTS).every(k => rcfg[k] === ZHU_PRINTS[k]) && rcfg.share > 0 && rcfg.share < 1, 'the case\'s numbers (data-x / -y / -usd / -gone / -fall / -when) are what the SEC prints — 55 billion GME + 100 BNB (~$28,196), ~$553,000 taken, ~12% fall, September 2021: ' + JSON.stringify(rcfg));
+ok(/panic and suspicion among GME investors/.test(L.u2[0]) && /恐慌及懷疑/.test(L.u2[1]), 'trap-rug quotes the complaint\'s own words on the effect ("panic and suspicion among GME investors")');
+ok(/illustration/.test(L.u6[0]) && /示例/.test(L.u6[1]) && /does not print Zhu's share/.test(L.u6[0]) && /Education, never advice/.test(L.u5[0]) && /只是教育，從不構成建議/.test(L.u5[1]), 'trap-rug says the share is an illustration (the complaint does not print it) and that it is education, never advice');
+const rugKeys = trg ? [...trg.body.matchAll(/data-i="([^"]+)"/g)].map(x => x[1]).filter(k => /^u\d$/.test(k)) : [];
+ok(rugKeys.join(',') === 'u0,u1,u2,u3,u4,u5,u6', 'trap-rug strings: ' + rugKeys);
+// None typed: outside the tokens, the rug-pull strings carry no figure at all (not even the year — {when} carries it).
+rugKeys.forEach(k => [0, 1].forEach(i => {
+  const bare = L[k][i].replace(/\{[^}]+\}/g, '');
+  ok(!/\d/.test(bare), 'none typed: ' + k + ' (' + ['EN', '繁中'][i] + ') holds no figure outside DawnSci tokens: ' + (bare.match(/.{0,12}\d.{0,12}/) || [''])[0]);
+}));
+['u2', 'u3', 'u4', 'u6'].forEach(k => ok((L[k][0].match(/\{[^}]+\}/g) || []).sort().join() === (L[k][1].match(/\{[^}]+\}/g) || []).sort().join(), k + ': EN and 繁中 carry the same DawnSci tokens'));
+[0, 1].forEach(i => [...L.u4[i].matchAll(/\{L:([\d.]+)\}[^{]*\{d:([\d.]+)\}/g)].forEach(m => ok(m[1] === m[2], 'ladder label {L:' + m[1] + '} asks DawnSci about the same share ({d:' + m[2] + '})')));
+ok((L.u4[0].match(/\{d:/g) || []).length === 5 && (L.u4[0].match(/\{L:/g) || []).length === 5 && /\{k:0\.9\}/.test(L.u4[0]), 'rug-pull ladder has five shares, and the last says how much coin is left');
+const rugCode = trCode.slice(trCode.indexOf('function fillRug'), trCode.indexOf('function configRug'));
+ok(rugCode.length > 0 && !/\*\s*\(|\/\s*\(|1\s*-\s*[a-z.]*share|Math\./.test(rugCode.replace(/num\(v \* 100, d\)|cfg\.(share|fall) \* 100|Number\(k\) \* 100/g, '')), 'one owner: fillRug types no pool formula (no getAmountOut, no 1 − share, no Math.*) — only DawnSci figures × 100 for percent');
+// Sentinel: a fake DawnSci whose rug.pull answers are deliberately wrong. The lesson must show exactly them.
+const RFAKE = { calls: [], rug: { pull: a => { RFAKE.calls.push(a); return { grade: 'A', takeY: 1.5, dumpY: 2.25, gotY: 3.75, y1: 4.5, left: 0.375, drop: 0.4321, priceBefore: 1, priceAfter: 2, x1: 1, takeX: 1 }; } } };
+['en', 'zh'].forEach((lg, i) => {
+  const f3 = TR.fillRug(L.u3[i], RFAKE, rcfg, lg), f4 = TR.fillRug(L.u4[i], RFAKE, rcfg, lg);
+  ok(f3.problem === null && ['1.5', '2.25', '3.75', '4.5', '38%', '43%'].every(v => f3.text.includes(v)) && !/\{/.test(f3.text), lg + ': rug-pull case shows DawnSci\'s answer as given (fake: 1.5 + 2.25 = 3.75 BNB, 4.5 left, 38%, 43% fall): ' + f3.text);
+  ok(!/\b19\b|\b81\b|19%|81%/.test(f3.text), lg + ': traps.js computes nothing itself (true figures must not appear with a fake DawnSci)');
+  ok((f4.text.match(/43\.2%/g) || []).length === 5 && f4.text.includes('38%') && !/\{/.test(f4.text), lg + ': every rug-pull ladder figure is DawnSci\'s');
+});
+ok(RFAKE.calls.every(a => a.x === ZHU_PRINTS.x && a.y === ZHU_PRINTS.y && a.fee === 0) && [0.05, 0.1, 0.25, 0.5, 0.9].every(v => RFAKE.calls.some(a => a.share === v)), 'DawnSci is asked about the SEC\'s opening pool (55 billion GME / 100 BNB, fee off) at each share');
+// Real DawnSci through the lesson.
+const rEn = TR.fillRug(L.u3[0], DS, rcfg, 'en').text, rZh = TR.fillRug(L.u3[1], DS, rcfg, 'zh').text;
+[rEn, rZh].forEach((t, i) => ok(t.includes('10%') && /\b10 /.test(t) && /\b9 /.test(t) && /\b19 /.test(t) && t.includes('19%') && /\b81 /.test(t) && t.includes('81%'), ['EN', '繁中'][i] + ': DawnSci on the opening pool — pull 10%: 10 BNB, dump: 9 more, insider takes 19, price −19%, 81 BNB (81%) left: ' + t));
+const rLadder = TR.fillRug(L.u4[0], DS, rcfg, 'en').text;
+[['5%', '9.8%'], ['10%', '19.0%'], ['25%', '43.8%'], ['50%', '75.0%'], ['90%', '99.0%']].forEach(([v, d]) => ok(new RegExp('(?:^|[ ;:])' + v + ' → (?:the price falls )?' + d.replace('.', '\\.')).test(rLadder), 'rug-pull ladder: pull ' + v + ' → the price falls ' + d + ' (DawnSci rug.pull): ' + rLadder));
+ok(rLadder.includes('only 1% of the coin left'), 'rug-pull ladder: pull 90% → 1% of the coin left');
+// Source check against DawnSci: the SEC's ~12% sits between the ladder's first two rows (fee off).
+ok(RUGF({ x: rcfg.x, y: rcfg.y, share: 0.05, fee: 0 }).drop < ZHU_PRINTS.fall && ZHU_PRINTS.fall < RUGF({ x: rcfg.x, y: rcfg.y, share: 0.1, fee: 0 }).drop && /between the first two rows/.test(L.u4[0]), 'the SEC\'s ~12% fall sits between DawnSci\'s 5% and 10% rows, as the lesson says');
+ok(TR.fillRug('{when}', DS, rcfg, 'en').text === 'September 2021' && TR.fillRug('{when}', DS, rcfg, 'zh').text === '2021 年 9 月' && TR.fillRug('{when}', DS, Object.assign({}, rcfg, { when: '2021-13' }), 'en').text === '—', '{when} writes the month per language; a bad date shows "—"');
+// No silent breakage: no DawnSci, or a refusal, shows "—" and a reason — never a number.
+['en', 'zh'].forEach((lg, i) => {
+  const d = TR.fillRug(L.u3[i], null, rcfg, lg);
+  ok(d.problem === 'down' && !/\{|\b19\b|\b81\b|\b9\b/.test(d.text) && d.text.includes('—'), lg + ': rug-pull lesson, DawnSci missing → every DawnSci figure "—", problem "down"');
+  const REFR = { rug: { pull: () => ({ grade: 'R', reason: 'bad-input', why: { en: 'nope-en', zh: 'nope-zh' } }) } };
+  const rf = TR.fillRug(L.u4[i], REFR, rcfg, lg);
+  ok(rf.problem && rf.problem.en === 'nope-en' && !/\d+\.\d%/.test(rf.text), lg + ': rug-pull lesson, DawnSci refusal → no figure, its reason carried');
+  ok(['u2', 'u3', 'u4', 'u6'].every(k => { const f = TR.fillRug(L[k][i], DS, rcfg, lg); return f.problem === null && !/[{}]/.test(f.text); }), lg + ': rug-pull strings — every token filled by DawnSci, none printed raw');
+});
+ok(TR.fillRug('{hodl}', DS, rcfg, 'en').text === '{hodl}', 'fillRug: an unknown token is left visible (the string guard above catches a typo)');
+{ // mount() routes #trap-rug to the rug-pull filler and warns on failure.
+  const warns = {};
+  const kids = rugKeys.map(k => ({ dataset: { i: k }, textContent: L[k][0] }));
+  const art = { id: 'trap-rug', getAttribute: rcfgEl.getAttribute, querySelectorAll: () => kids, appendChild: w => { warns[w.id] = w; w.parentNode = { removeChild: x => { delete warns[x.id]; } }; } };
+  const doc = { getElementById: id => warns[id] || null, createElement: () => ({ setAttribute() {} }) };
+  ok(TR.mount(art, 'en', { il: DS.il, apy: DS.apy, liq: DS.liq }, doc) === 'down' && /could not load/.test(warns['trap-rug-warn'].textContent), 'mount #trap-rug with a DawnSci lacking rug.pull: says its figures could not load (no other filler)');
+  kids.forEach((e, j) => { e.textContent = L[rugKeys[j]][0]; });
+  ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-rug-warn'] && kids.find(e => e.dataset.i === 'u3').textContent.includes('19 BNB'), 'mount #trap-rug with DawnSci: figures filled, warning cleared');
+}
+ok(/rug-pull lesson/.test(readme) && /rug\.pull/.test(readme) && /Zhu/.test(readme), 'README documents the rug-pull lesson and its source');
 
 const pageJs = (/<script>(const L=[\s\S]*?)<\/script>/.exec(html) || [])[1] || '';
 ok(!!pageJs, 'page inline script found');
