@@ -1,5 +1,5 @@
 /* OpenDeFi trap lessons — roadmap step 5: impermanent loss (#trap-il); roadmap step 6: fake APY (#trap-apy);
- * roadmap step 7: leverage liquidation (#trap-liq); roadmap step 8: rug pulls (#trap-rug).
+ * roadmap step 7: leverage liquidation (#trap-liq); roadmap step 8: rug pulls (#trap-rug); roadmap step 9: bridge hacks (#trap-bridge).
  * Every figure in the lesson comes from DawnSci's Grade A function il.loss
  * (https://dawnsci.dawnstudio.app/oracle.js, repo hectorchanht/dawnsci, recomputed there from two
  * xyk.swap pool states). The lesson's strings hold tokens, not numbers; this file fills them:
@@ -26,6 +26,14 @@
  *    total, coin still in the pool, the part of the coin left, the price fall
  *  - {when}            the month of the pull, from data-when (YYYY-MM), written per language
  *  - {L:S} {d:S} {k:S}  a ladder row: share S as a label, the fall DawnSci gives for S, the coin left
+ * The bridge-hack lesson (#trap-bridge, roadmap step 9) takes every figure from DawnSci's Grade A function bridge.drain
+ * (recomputed there with exact BigInt fractions and a first-come redemption run). Its tokens:
+ *  - {vault} {stolen} {usd} {sec} {when}  read from data-vault / data-stolen / data-usd / data-sec / data-when: the
+ *    illustrated vault (ETH, one per wETH), the wETH stolen, and the dollars ethereum.org and the SEC filing print
+ *    (written as "325 million" / "3.25 億": the source's own figure in words, not a computed one)
+ *  - {after} {redeem} {backing} {short} {paid} {haircut}  DawnSci's answer for that vault with {stolen} unbacked
+ *    copies: wETH out, ETH per wETH, backing as a percent, ETH missing, wETH paid in full first-come, the pro-rata loss
+ *  - {V:N} {r:N}       a ladder row: vault size N as a label, and the ETH one wETH redeems for that vault
  * It types no formula: a fake DawnSci with deliberately wrong answers must show through unchanged (test.js).
  * If DawnSci did not load, or refuses an input, every token shows "—" and the lesson says why. No number is guessed.
  * Exposes window.OpenDeFiTraps and module.exports for tests.
@@ -193,11 +201,52 @@
     var g = function (k) { return Number(el.getAttribute('data-' + k)); };
     return { x: g('x'), y: g('y'), usd: g('usd'), gone: g('gone'), fall: g('fall'), share: g('share'), when: el.getAttribute('data-when') || '' };
   }
+  // fillBridge(text, D, cfg, lang) → { text, problem } — the bridge-hack lesson. Same contract as fill().
+  function bridgeOf(D) { return D && D.bridge && typeof D.bridge.drain === 'function' ? D.bridge.drain : null; }
+  // money(325000000, 'en') → '325 million'; 'zh' → '3.25 億' — a source's printed dollar figure, in words.
+  function money(v, lang) { return lang === 'zh' ? trim(v / 1e8) + ' 億' : trim(v / 1e6) + ' million'; }
+  function fillBridge(text, D, cfg, lang) {
+    var F = bridgeOf(D), problem = null;
+    if (!F) problem = 'down';
+    var memo = {};
+    function ask(vault) {
+      if (!F) return null;
+      if (!(vault in memo)) memo[vault] = F({ locked: vault, wrapped: vault, minted: cfg.stolen, drained: 0 });
+      var a = memo[vault];
+      if (!a || a.grade !== 'A') { if (!problem) problem = (a && a.why) || 'down'; return null; }
+      return a;
+    }
+    var pc = function (v, d) { return num(v * 100, d) + '%'; };
+    var out = String(text).replace(/\{(V:|r:)?([a-z0-9.]+)\}/g, function (m, row, k) {
+      if (row === 'V:') return trim(Number(k));
+      if (row === 'r:') { var a = ask(Number(k)); return a ? num(a.redeem, 2) : DASH; }
+      if (k === 'vault') return trim(cfg.vault);
+      if (k === 'stolen') return trim(cfg.stolen);
+      if (k === 'usd') return money(cfg.usd, lang);
+      if (k === 'sec') return money(cfg.sec, lang);
+      if (k === 'when') return when(cfg.when, lang);
+      var c = ask(cfg.vault);
+      if (!c) return DASH;
+      if (k === 'after') return trim(c.wrappedAfter);
+      if (k === 'redeem') return num(c.redeem, 2);
+      if (k === 'backing') return pc(c.backing, 0);
+      if (k === 'short') return trim(c.shortfall);
+      if (k === 'paid') return trim(c.lockedAfter);
+      if (k === 'haircut') return pc(c.haircut, 0);
+      return m;
+    });
+    return { text: out, problem: problem };
+  }
+  function configBridge(el) {
+    var g = function (k) { return Number(el.getAttribute('data-' + k)); };
+    return { vault: g('vault'), stolen: g('stolen'), usd: g('usd'), sec: g('sec'), when: el.getAttribute('data-when') || '' };
+  }
   // Each trap lesson: its article id → how to read its inputs and fill its strings.
   var LESSONS = { 'trap-il': { config: function (el) { return config(el); }, fill: function (t, D, c, l) { return fill(t, D, c, l); } },
                   'trap-apy': { config: configApy, fill: fillApy },
                   'trap-liq': { config: configLiq, fill: fillLiq },
-                  'trap-rug': { config: configRug, fill: fillRug } };
+                  'trap-rug': { config: configRug, fill: fillRug },
+                  'trap-bridge': { config: configBridge, fill: fillBridge } };
 
   function config(el) {
     var g = function (k) { return Number(el.getAttribute('data-' + k)); };
@@ -220,7 +269,7 @@
     return problem;
   }
 
-  var api = { fill: fill, config: config, fillApy: fillApy, configApy: configApy, fillLiq: fillLiq, configLiq: configLiq, fillRug: fillRug, configRug: configRug, LESSONS: Object.keys(LESSONS), mount: mount, MSG: MSG };
+  var api = { fill: fill, config: config, fillApy: fillApy, configApy: configApy, fillLiq: fillLiq, configLiq: configLiq, fillRug: fillRug, configRug: configRug, fillBridge: fillBridge, configBridge: configBridge, LESSONS: Object.keys(LESSONS), mount: mount, MSG: MSG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.OpenDeFiTraps = api;
 })(typeof window !== 'undefined' ? window : this);

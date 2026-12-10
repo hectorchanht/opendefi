@@ -46,7 +46,7 @@ function lessons(doc) {
       sources: [...a[4].matchAll(/<p class="src">(.*?)<\/p>/gs)].flatMap(s => [...s[1].matchAll(/href="([^"]+)"/g)].map(h => h[1])) }));
 }
 const ls = lessons(html);
-ok(ls.map(l => l.id).join(',') === 'xyk,staking,crash-terra-2022,trap-il,trap-apy,trap-liq,trap-rug', 'lessons = seed pack (x·y=k, staking, one crash) + the traps (impermanent loss, fake APY, leverage liquidation, rug pulls): ' + ls.map(l => l.id));
+ok(ls.map(l => l.id).join(',') === 'xyk,staking,crash-terra-2022,trap-il,trap-apy,trap-liq,trap-rug,trap-bridge', 'lessons = seed pack (x·y=k, staking, one crash) + the traps (impermanent loss, fake APY, leverage liquidation, rug pulls, bridge hacks): ' + ls.map(l => l.id));
 ok((html.match(/<article class="lesson"/g) || []).length === ls.length, 'every <article class="lesson"> on the page is parsed and checked (none slips past the label/source guard)');
 ls.forEach(l => ok(lessonProblems(l).length === 0, 'lesson ' + l.id + ': ' + lessonProblems(l).join('; ')));
 ls.forEach(l => ok(l.body.includes('href="#' + l.id + '"'), 'lesson ' + l.id + ' heading links to its own URL (#' + l.id + ')'));
@@ -65,7 +65,7 @@ ok(lessonProblems({ label: 'primary', checked: '', sources: ['https://ethereum.o
 // The MD5 pin turns red the moment DawnSci's copy changes, so every change there is re-read here first.
 // DAWNSCI_FILE=<path> tests against a local checkout; DAWNSCI_URL=<url> against a preview.
 const DAWNSCI_URL = 'https://dawnsci.dawnstudio.app/oracle.js';
-const DAWNSCI_MD5 = 'f597a0d4d9444f1ebb5e430cd245a85e'; // re-pinned 2026-12-09 for rug.pull (hectorchanht/dawnsci@8cbaa7e)
+const DAWNSCI_MD5 = 'f2081de66395d7e0fb5507a0580f7a09'; // re-pinned 2026-12-09 for bridge.drain (hectorchanht/dawnsci@29310c7)
 function loadDawnSci() {
   let src;
   if (process.env.DAWNSCI_FILE) src = fs.readFileSync(process.env.DAWNSCI_FILE);
@@ -103,9 +103,9 @@ ok(/\$40 billion/.test(L.c2[0]) && /400 億/.test(L.c2[1]) && /\$4\.5 billion/.t
 // --- STATUS stays true ----------------------------------------------------------
 ok(!/No features are live|first release in preparation/i.test(L.k7[0] + L.k13[0]), 'STATUS no longer says nothing is live');
 ok(/x·y = k/.test(L.k7[0]) && /DawnSci/.test(L.k7[0]) && /x·y = k/.test(L.k7[1]) && /DawnSci/.test(L.k7[1]), 'STATUS pill names what is new and live: the pool toy, numbers by DawnSci');
-ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /first trap lesson, impermanent loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[1]) && /second trap lesson, fake APY/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[1]) && /third trap lesson, leverage liquidation/.test(L.k13[0]) && /liq\.price/.test(L.k13[0]) && /第三課陷阱：槓桿清算/.test(L.k13[1]) && /liq\.price/.test(L.k13[1]) && /fourth trap lesson, rug pulls/.test(L.k13[0]) && /rug\.pull/.test(L.k13[0]) && /第四課陷阱：rug pull/.test(L.k13[1]) && /rug\.pull/.test(L.k13[1]) && /Grilling done/.test(L.k13[0]) && /Next: the fifth trap lesson, bridge hacks/.test(L.k13[0]) && /下一步：第五課陷阱，跨鏈橋被盜/.test(L.k13[1]) && !/Not live yet:[^.]*(impermanent loss|APY|liquidation|rug)/.test(L.k13[0]) && !/尚未上線：[^。]*(APY|liquidation|清算|rug)/.test(L.k13[1]), 'STATUS names what is live (pack + Space + pool toy + four traps), grilling done, and what is next (bridge hacks)');
-ok(/^Fourth trap lesson live — rug pulls/.test(L.k7[0]) && /^第四課陷阱已上線——rug pull/.test(L.k7[1]) && /impermanent loss, fake APY, leverage liquidation/.test(L.k7[0]) && /impermanent loss、假 APY、槓桿清算/.test(L.k7[1]) && /pool toy/.test(L.k7[0]) && /pool 玩具/.test(L.k7[1]), 'STATUS pill names the fourth trap lesson (and keeps the earlier traps and the pool toy)');
-ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — live/.test(L.k4[0]) && /6\. The second trap lesson, fake APY — live/.test(L.k4[0]) && /7\. The third trap lesson, leverage liquidation — live/.test(L.k4[0]) && /8\. The fourth trap lesson, rug pulls — live/.test(L.k4[0]) && /9\. The fifth trap lesson, bridge hacks — next/.test(L.k4[0]) && /5\. 首課陷阱——已上線.*6\. 第二課陷阱：假 APY——已上線.*7\. 第三課陷阱：槓桿清算[^—]*——已上線.*8\. 第四課陷阱：rug pull——已上線.*9\. 第五課陷阱：跨鏈橋被盜[^—]*——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, steps 4-8 (pool toy, four traps: impermanent loss, fake APY, leverage liquidation, rug pulls) live, step 9 (bridge hacks) next');
+ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /first trap lesson, impermanent loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[1]) && /second trap lesson, fake APY/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[1]) && /third trap lesson, leverage liquidation/.test(L.k13[0]) && /liq\.price/.test(L.k13[0]) && /第三課陷阱：槓桿清算/.test(L.k13[1]) && /liq\.price/.test(L.k13[1]) && /fourth trap lesson, rug pulls/.test(L.k13[0]) && /rug\.pull/.test(L.k13[0]) && /第四課陷阱：rug pull/.test(L.k13[1]) && /rug\.pull/.test(L.k13[1]) && /fifth trap lesson, bridge hacks/.test(L.k13[0]) && /bridge\.drain/.test(L.k13[0]) && /第五課陷阱：跨鏈橋被盜/.test(L.k13[1]) && /bridge\.drain/.test(L.k13[1]) && /Grilling done/.test(L.k13[0]) && /Next: lessons\.json/.test(L.k13[0]) && /下一步：lessons\.json/.test(L.k13[1]) && !/Not live yet:[^.]*(impermanent loss|APY|liquidation|rug|bridge)/.test(L.k13[0]) && !/尚未上線：[^。]*(APY|liquidation|清算|rug|跨鏈橋)/.test(L.k13[1]), 'STATUS names what is live (pack + Space + pool toy + five traps), grilling done, and what is next (lessons.json)');
+ok(/^Fifth trap lesson live — bridge hacks/.test(L.k7[0]) && /^第五課陷阱已上線——跨鏈橋被盜/.test(L.k7[1]) && /impermanent loss, fake APY, leverage liquidation, rug pulls/.test(L.k7[0]) && /impermanent loss、假 APY、槓桿清算、rug pull/.test(L.k7[1]) && /pool toy/.test(L.k7[0]) && /pool 玩具/.test(L.k7[1]), 'STATUS pill names the fifth trap lesson (and keeps the earlier traps and the pool toy)');
+ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — live/.test(L.k4[0]) && /6\. The second trap lesson, fake APY — live/.test(L.k4[0]) && /7\. The third trap lesson, leverage liquidation — live/.test(L.k4[0]) && /8\. The fourth trap lesson, rug pulls — live/.test(L.k4[0]) && /9\. The fifth trap lesson, bridge hacks — live/.test(L.k4[0]) && /10\. lessons\.json[^.]*— next/.test(L.k4[0]) && /5\. 首課陷阱——已上線.*6\. 第二課陷阱：假 APY——已上線.*7\. 第三課陷阱：槓桿清算[^—]*——已上線.*8\. 第四課陷阱：rug pull——已上線.*9\. 第五課陷阱：跨鏈橋被盜[^—]*——已上線.*10\. lessons\.json——[^—]*——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, steps 4-9 (pool toy, five traps: impermanent loss, fake APY, leverage liquidation, rug pulls, bridge hacks) live, step 10 (lessons.json) next');
 
 // --- the grilling record (roadmap step 3) stays honest ---------------------------
 // Fails if: the page says grilling is done but the record is missing, a decision has no state,
@@ -418,7 +418,7 @@ ok(TR.fillApy('{hodl}', DS, acfg, 'en').text === '{hodl}', 'fillApy: an unknown 
   kids.forEach((e, j) => { e.textContent = L[apyKeys[j]][0]; });
   ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-apy-warn'] && kids.find(e => e.dataset.i === 'a2').textContent.includes('1,095%'), 'mount #trap-apy with DawnSci: figures filled, warning cleared');
 }
-ok(TR.LESSONS.join() === 'trap-il,trap-apy,trap-liq,trap-rug' && /\['trap-il','trap-apy','trap-liq','trap-rug'\]\.forEach/.test(html), 'page mounts every trap lesson traps.js knows (trap-il, trap-apy, trap-liq, trap-rug)');
+ok(TR.LESSONS.join() === 'trap-il,trap-apy,trap-liq,trap-rug,trap-bridge' && /\['trap-il','trap-apy','trap-liq','trap-rug','trap-bridge'\]\.forEach/.test(html), 'page mounts every trap lesson traps.js knows (trap-il, trap-apy, trap-liq, trap-rug, trap-bridge)');
 ok(/fake-APY lesson/.test(readme) && /apy\.fromRate/.test(readme) && /2024-134/.test(readme), 'README documents the fake-APY lesson and its source');
 
 // --- the third trap lesson (roadmap step 7): leverage liquidation, every figure from DawnSci liq.price ----------
@@ -561,6 +561,82 @@ ok(TR.fillRug('{hodl}', DS, rcfg, 'en').text === '{hodl}', 'fillRug: an unknown 
   ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-rug-warn'] && kids.find(e => e.dataset.i === 'u3').textContent.includes('19 BNB'), 'mount #trap-rug with DawnSci: figures filled, warning cleared');
 }
 ok(/rug-pull lesson/.test(readme) && /rug\.pull/.test(readme) && /Zhu/.test(readme), 'README documents the rug-pull lesson and its source');
+
+// --- the fifth trap lesson (roadmap step 9): bridge hacks, every figure from DawnSci bridge.drain ----------
+// Fails if: a figure is typed into the lesson, traps.js keeps its own backing formula, a figure is not what
+// DawnSci returned, the case's numbers stop matching what ethereum.org and the SEC filing print, or a failed
+// load / refusal hides behind a number.
+const BRF = DS.bridge && DS.bridge.drain;
+ok(typeof BRF === 'function', 'DawnSci exports bridge.drain');
+const tbr = ls.find(l => l.id === 'trap-bridge');
+const ETH_BRIDGES = 'https://ethereum.org/bridges/', ETH_BRIDGES_DEV = 'https://ethereum.org/developers/docs/bridges/',
+  SEC_21SH = 'https://www.sec.gov/Archives/edgar/data/2090011/000121390026102705/ea0304858-10k_21shares.htm';
+ok(!!tbr && tbr.label === 'primary' && tbr.sources.length >= 1 && tbr.sources.every(isPrimary), 'trap-bridge lesson is primary-labelled, every source on a primary host (ethereum.org, sec.gov — no new host class, GRILLING Q2b untouched): ' + (tbr ? tbr.sources : 'missing'));
+ok(!!tbr && [ETH_BRIDGES, ETH_BRIDGES_DEV, SEC_21SH].every(u => tbr.sources.includes(u)), 'trap-bridge cites ethereum.org (bridges page + developer docs) and the 21Shares 10-K on EDGAR');
+ok(!tbr || !tbr.sources.some(u => /fbi\.gov|wormhole|rekt|chainalysis/.test(u)), 'trap-bridge cites no post-mortem or FBI attribution (Q2b classes iii / iv wait for Hector)');
+ok(!!tbr && tbr.checked === '2026-12-09' && /2026-12-09/.test(L.lp11[0]) && /2026-12-09/.test(L.lp11[1]) && tbr.body.includes('data-i="lp11"'), 'trap-bridge pill shows the date its sources were checked');
+const brTag = (/<article class="lesson" id="trap-bridge"[^>]*>/.exec(html) || [''])[0];
+const bcfgEl = { getAttribute: k => (new RegExp(k + '="([^"]+)"').exec(brTag) || [])[1] };
+const bcfg = TR.configBridge(bcfgEl);
+// ethereum.org/bridges/ (checked 2026-12-09, page last updated 25 Nov 2026) prints: "One recent hack was Solana's Wormhole
+// bridge, where 120k wETH ($325 million USD) was stolen during the hack". ethereum.org/developers/docs/bridges/ prints
+// "Lock and mint – Lock assets on the source chain and mint assets on the destination chain." The 21Shares Hyperliquid
+// Staking ETF 10-K (fiscal year to 30 June 2026, on EDGAR) prints: "in February of 2022, a vulnerability in a smart
+// contract for Wormhole, a bridge between the Ethereum and Solana blockchain led to a $320 million theft of Ether".
+const WH_PRINTS = { stolen: 120000, usd: 325000000, sec: 320000000, when: '2022-02' };
+ok(Object.keys(WH_PRINTS).every(k => bcfg[k] === WH_PRINTS[k]) && bcfg.vault > 0, 'the case\'s numbers (data-stolen / -usd / -sec / -when) are what the sources print — 120k wETH, $325 million (ethereum.org), $320 million, February 2022 (SEC filing): ' + JSON.stringify(bcfg));
+ok(/120k wETH \(\$325 million USD\)/.test(tbr ? tbr.body : '') && /\$320 million theft of Ether/.test(tbr ? tbr.body : '') && /Lock and mint/.test(tbr ? tbr.body : ''), 'trap-bridge source links quote the sources\' own words (120k wETH ($325 million USD); $320 million theft of Ether; Lock and mint)');
+ok(/lock and mint/.test(L.w1[0]) && /lock and mint/.test(L.w1[1]), 'trap-bridge names the mechanism in ethereum.org\'s words ("lock and mint") in both languages');
+ok(/illustration/.test(L.w6[0]) && /示例/.test(L.w6[1]) && /does not print how much ETH the bridge held/.test(L.w6[0]) && /Education, never advice/.test(L.w5[0]) && /只是教育，從不構成建議/.test(L.w5[1]), 'trap-bridge says the vault is an illustration (ethereum.org does not print it) and that it is education, never advice');
+const brKeys = tbr ? [...tbr.body.matchAll(/data-i="([^"]+)"/g)].map(x => x[1]).filter(k => /^w\d$/.test(k)) : [];
+ok(brKeys.join(',') === 'w0,w1,w2,w3,w4,w5,w6', 'trap-bridge strings: ' + brKeys);
+// None typed: outside the tokens, the bridge strings carry no figure at all (not even the year — {when} carries it).
+brKeys.forEach(k => [0, 1].forEach(i => {
+  const bare = L[k][i].replace(/\{[^}]+\}/g, '');
+  ok(!/\d/.test(bare), 'none typed: ' + k + ' (' + ['EN', '繁中'][i] + ') holds no figure outside DawnSci tokens: ' + (bare.match(/.{0,12}\d.{0,12}/) || [''])[0]);
+}));
+['w2', 'w3', 'w4', 'w6'].forEach(k => ok((L[k][0].match(/\{[^}]+\}/g) || []).sort().join() === (L[k][1].match(/\{[^}]+\}/g) || []).sort().join(), k + ': EN and 繁中 carry the same DawnSci tokens'));
+[0, 1].forEach(i => [...L.w4[i].matchAll(/\{V:([\d.]+)\}[^{]*\{r:([\d.]+)\}/g)].forEach(m => ok(m[1] === m[2], 'ladder label {V:' + m[1] + '} asks DawnSci about the same vault ({r:' + m[2] + '})')));
+ok((L.w4[0].match(/\{r:/g) || []).length === 5 && (L.w4[0].match(/\{V:/g) || []).length === 5 && /\{V:120000\}/.test(L.w4[0]) && /\{V:12000000\}/.test(L.w4[0]), 'bridge ladder has five vaults, from one theft\'s size to a hundred times it');
+const brCode = trCode.slice(trCode.indexOf('function fillBridge'), trCode.indexOf('function configBridge'));
+ok(brCode.length > 0 && !/\*\s*\(|\/\s*\(|\b1\s*-|Math\.|cfg\.vault\s*[-+*/]|cfg\.stolen\s*[-+*/]|\.(lockedAfter|wrappedAfter|shortfall|redeem|backing)\s*[-+*/]/.test(brCode.replace(/num\(v \* 100, d\)/g, '')), 'one owner: fillBridge types no backing formula (no vault ± stolen, no 1 − x, no Math.*) — only DawnSci figures, × 100 for percent');
+// Sentinel: a fake DawnSci whose bridge.drain answers are deliberately wrong. The lesson must show exactly them.
+const BFAKE = { calls: [], bridge: { drain: a => { BFAKE.calls.push(a); return { grade: 'A', lockedAfter: 111, wrappedAfter: 222, backingBefore: 1, backing: 0.4321, redeem: 0.37, haircut: 0.63, shortfall: 333, unpaid: 0.5 }; } } };
+['en', 'zh'].forEach((lg, i) => {
+  const f3 = TR.fillBridge(L.w3[i], BFAKE, bcfg, lg), f4 = TR.fillBridge(L.w4[i], BFAKE, bcfg, lg);
+  ok(f3.problem === null && ['222', '0.37', '43%', '333', '111', '63%'].every(v => f3.text.includes(v)) && !/\{/.test(f3.text), lg + ': bridge case shows DawnSci\'s answer as given (fake: 222 wETH, 0.37 ETH each, 43%, 333 short, 111 paid, 63% lost): ' + f3.text);
+  ok(!/480,000|0\.75|75%|25%/.test(f3.text), lg + ': traps.js computes nothing itself (true figures must not appear with a fake DawnSci)');
+  ok((f4.text.match(/0\.37/g) || []).length === 5 && !/\{/.test(f4.text), lg + ': every bridge ladder figure is DawnSci\'s');
+});
+ok(BFAKE.calls.every(a => a.minted === WH_PRINTS.stolen && a.drained === 0 && a.locked === a.wrapped) && [120000, 240000, 360000, 1200000, 12000000].every(v => BFAKE.calls.some(a => a.locked === v)), 'DawnSci is asked about the 120k wETH ethereum.org prints, minted with nothing behind them, for each vault (one ETH per wETH before)');
+// Real DawnSci through the lesson.
+const bEn = TR.fillBridge(L.w3[0], DS, bcfg, 'en').text, bZh = TR.fillBridge(L.w3[1], DS, bcfg, 'zh').text;
+[bEn, bZh].forEach((t, i) => ok(t.includes('360,000') && t.includes('480,000') && t.includes('0.75') && t.includes('75%') && t.includes('120,000') && t.includes('25%'), ['EN', '繁中'][i] + ': DawnSci on a 360,000 ETH vault + 120k unbacked wETH — 480,000 wETH, 0.75 ETH each (75%), 120,000 ETH short, 25% lost pro rata, first 360,000 paid: ' + t));
+const bLadder = TR.fillBridge(L.w4[0], DS, bcfg, 'en').text;
+[['120,000 ETH', '0.50'], ['240,000', '0.67'], ['360,000', '0.75'], ['1,200,000', '0.91'], ['12,000,000', '0.99']].forEach(([v, r]) => ok(new RegExp('(?:of |; )' + v + ' → ' + r.replace('.', '\\.')).test(bLadder), 'bridge ladder: vault ' + v + ' → ' + r + ' ETH per wETH (DawnSci bridge.drain): ' + bLadder));
+ok(BRF({ locked: 12000000, wrapped: 12000000, minted: 120000 }).redeem < 1 && /a hundred times the theft leaves every copy short/.test(L.w4[0]), 'even a vault a hundred times the theft leaves each wETH redeeming less than one ETH (DawnSci), as the lesson says');
+ok(TR.fillBridge('{when}', DS, bcfg, 'en').text === 'February 2022' && TR.fillBridge('{when}', DS, bcfg, 'zh').text === '2022 年 2 月', '{when} writes the month per language');
+ok(TR.fillBridge('{usd} / {sec}', DS, bcfg, 'en').text === '325 million / 320 million' && TR.fillBridge('{usd} / {sec}', DS, bcfg, 'zh').text === '3.25 億 / 3.2 億', 'the sources\' dollar figures are written in words per language (325 million / 3.25 億), not recomputed');
+// No silent breakage: no DawnSci, or a refusal, shows "—" and a reason — never a number.
+['en', 'zh'].forEach((lg, i) => {
+  const d = TR.fillBridge(L.w3[i], null, bcfg, lg);
+  ok(d.problem === 'down' && !/\{|480,000|0\.75|75%/.test(d.text) && d.text.includes('—'), lg + ': bridge lesson, DawnSci missing → every DawnSci figure "—", problem "down"');
+  const REFR = { bridge: { drain: () => ({ grade: 'R', reason: 'bad-input', why: { en: 'nope-en', zh: 'nope-zh' } }) } };
+  const rf = TR.fillBridge(L.w4[i], REFR, bcfg, lg);
+  ok(rf.problem && rf.problem.en === 'nope-en' && !/\d\.\d\d/.test(rf.text), lg + ': bridge lesson, DawnSci refusal → no figure, its reason carried');
+  ok(['w2', 'w3', 'w4', 'w6'].every(k => { const f = TR.fillBridge(L[k][i], DS, bcfg, lg); return f.problem === null && !/[{}]/.test(f.text); }), lg + ': bridge strings — every token filled, none printed raw');
+});
+ok(TR.fillBridge('{hodl}', DS, bcfg, 'en').text === '{hodl}', 'fillBridge: an unknown token is left visible (the string guard above catches a typo)');
+{ // mount() routes #trap-bridge to the bridge filler and warns on failure.
+  const warns = {};
+  const kids = brKeys.map(k => ({ dataset: { i: k }, textContent: L[k][0] }));
+  const art = { id: 'trap-bridge', getAttribute: bcfgEl.getAttribute, querySelectorAll: () => kids, appendChild: w => { warns[w.id] = w; w.parentNode = { removeChild: x => { delete warns[x.id]; } }; } };
+  const doc = { getElementById: id => warns[id] || null, createElement: () => ({ setAttribute() {} }) };
+  ok(TR.mount(art, 'en', { il: DS.il, apy: DS.apy, liq: DS.liq, rug: DS.rug }, doc) === 'down' && /could not load/.test(warns['trap-bridge-warn'].textContent), 'mount #trap-bridge with a DawnSci lacking bridge.drain: says its figures could not load (no other filler)');
+  kids.forEach((e, j) => { e.textContent = L[brKeys[j]][0]; });
+  ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-bridge-warn'] && kids.find(e => e.dataset.i === 'w3').textContent.includes('480,000 wETH'), 'mount #trap-bridge with DawnSci: figures filled, warning cleared');
+}
+ok(/bridge-hack lesson/.test(readme) && /bridge\.drain/.test(readme) && /Wormhole/.test(readme), 'README documents the bridge-hack lesson and its source');
 
 const pageJs = (/<script>(const L=[\s\S]*?)<\/script>/.exec(html) || [])[1] || '';
 ok(!!pageJs, 'page inline script found');
