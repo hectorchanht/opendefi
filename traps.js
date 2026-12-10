@@ -1,4 +1,4 @@
-/* OpenDeFi trap lessons — roadmap step 5: the first trap, impermanent loss (#trap-il).
+/* OpenDeFi trap lessons — roadmap step 5: impermanent loss (#trap-il); roadmap step 6: fake APY (#trap-apy).
  * Every figure in the lesson comes from DawnSci's Grade A function il.loss
  * (https://dawnsci.dawnstudio.app/oracle.js, repo hectorchanht/dawnsci, recomputed there from two
  * xyk.swap pool states). The lesson's strings hold tokens, not numbers; this file fills them:
@@ -6,6 +6,11 @@
  *  - {r}              the price ratio DawnSci is asked about (p1 / p0)
  *  - {dep} {hold} {lp} {gap} {loss}  the case: deposit value, value if held, value in the pool, the gap, the loss
  *  - {l:N}            the loss for a price move of ×N (one decimal, as Uniswap's docs print it)
+ * The fake-APY lesson (#trap-apy) takes every figure from DawnSci's Grade A function apy.fromRate
+ * (recomputed there with exact BigInt fractions, period by period). Its tokens:
+ *  - {rate} {n} {dep}  the sourced case's inputs, read from data-rate / data-n / data-dep (rate per period, periods a year, deposit)
+ *  - {apr} {apy} {growth} {end} {dbl}  DawnSci's answer: simple yearly rate, compounded yearly yield, ×growth, the deposit after a year, periods to double
+ *  - {L:R} {d:R}       a ladder row: the per-period rate R as a label, and the APY DawnSci gives for R over n periods
  * It types no formula: a fake DawnSci with deliberately wrong answers must show through unchanged (test.js).
  * If DawnSci did not load, or refuses an input, every token shows "—" and the lesson says why. No number is guessed.
  * Exposes window.OpenDeFiTraps and module.exports for tests.
@@ -55,6 +60,45 @@
     return { text: out, problem: problem };
   }
 
+  // fillApy(text, D, cfg, lang) → { text, problem } — the fake-APY lesson. Same contract as fill().
+  function apyOf(D) { return D && D.apy && typeof D.apy.fromRate === 'function' ? D.apy.fromRate : null; }
+  function fillApy(text, D, cfg, lang) {
+    var F = apyOf(D), problem = null;
+    if (!F) problem = 'down';
+    var memo = {};
+    function ask(rate) {
+      if (!F) return null;
+      if (!(rate in memo)) memo[rate] = F({ rate: rate, n: cfg.n });
+      var a = memo[rate];
+      if (!a || a.grade !== 'A') { if (!problem) problem = (a && a.why) || 'down'; return null; }
+      return a;
+    }
+    var pc = function (v, d) { return num(v * 100, d) + '%'; };
+    var out = String(text).replace(/\{(L:|d:)?([a-z0-9.]+)\}/g, function (m, row, k) {
+      if (row === 'L:') return trim(Number(k) * 100) + '%';
+      if (row === 'd:') { var a = ask(Number(k)); return a ? pc(a.apy, 1) : DASH; }
+      if (k === 'rate') return trim(cfg.rate * 100) + '%';
+      if (k === 'n') return trim(cfg.n);
+      if (k === 'dep') return trim(cfg.dep);
+      var c = ask(cfg.rate);
+      if (!c) return DASH;
+      if (k === 'apr') return pc(c.apr, 0);
+      if (k === 'apy') return pc(c.apy, 0);
+      if (k === 'growth') return num(c.growth, 0);
+      if (k === 'end') return num(cfg.dep * c.growth, 0);
+      if (k === 'dbl') return num(c.doubling, 1);
+      return m;
+    });
+    return { text: out, problem: problem };
+  }
+  function configApy(el) {
+    var g = function (k) { return Number(el.getAttribute('data-' + k)); };
+    return { rate: g('rate'), n: g('n'), dep: g('dep') };
+  }
+  // Each trap lesson: its article id → how to read its inputs and fill its strings.
+  var LESSONS = { 'trap-il': { config: function (el) { return config(el); }, fill: function (t, D, c, l) { return fill(t, D, c, l); } },
+                  'trap-apy': { config: configApy, fill: fillApy } };
+
   function config(el) {
     var g = function (k) { return Number(el.getAttribute('data-' + k)); };
     return { eth: g('eth'), p0: g('p0'), p1: g('p1') };
@@ -62,9 +106,9 @@
 
   // mount(article, lang, D, doc): fill every string in the article (already set by the page from L), say so on failure.
   function mount(el, lang, D, doc) {
-    var cfg = config(el), problem = null;
+    var kind = LESSONS[el.id] || LESSONS['trap-il'], cfg = kind.config(el), problem = null;
     Array.prototype.forEach.call(el.querySelectorAll('[data-i]'), function (e) {
-      var f = fill(e.textContent, D, cfg, lang);
+      var f = kind.fill(e.textContent, D, cfg, lang);
       e.textContent = f.text;
       if (f.problem && !problem) problem = f.problem;
     });
@@ -76,7 +120,7 @@
     return problem;
   }
 
-  var api = { fill: fill, config: config, mount: mount, MSG: MSG };
+  var api = { fill: fill, config: config, fillApy: fillApy, configApy: configApy, LESSONS: Object.keys(LESSONS), mount: mount, MSG: MSG };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.OpenDeFiTraps = api;
 })(typeof window !== 'undefined' ? window : this);

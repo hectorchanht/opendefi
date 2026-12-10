@@ -46,7 +46,7 @@ function lessons(doc) {
       sources: [...a[4].matchAll(/<p class="src">(.*?)<\/p>/gs)].flatMap(s => [...s[1].matchAll(/href="([^"]+)"/g)].map(h => h[1])) }));
 }
 const ls = lessons(html);
-ok(ls.map(l => l.id).join(',') === 'xyk,staking,crash-terra-2022,trap-il', 'lessons = seed pack (x·y=k, staking, one crash) + the first trap (impermanent loss): ' + ls.map(l => l.id));
+ok(ls.map(l => l.id).join(',') === 'xyk,staking,crash-terra-2022,trap-il,trap-apy', 'lessons = seed pack (x·y=k, staking, one crash) + the traps (impermanent loss, fake APY): ' + ls.map(l => l.id));
 ok((html.match(/<article class="lesson"/g) || []).length === ls.length, 'every <article class="lesson"> on the page is parsed and checked (none slips past the label/source guard)');
 ls.forEach(l => ok(lessonProblems(l).length === 0, 'lesson ' + l.id + ': ' + lessonProblems(l).join('; ')));
 ls.forEach(l => ok(l.body.includes('href="#' + l.id + '"'), 'lesson ' + l.id + ' heading links to its own URL (#' + l.id + ')'));
@@ -65,7 +65,7 @@ ok(lessonProblems({ label: 'primary', checked: '', sources: ['https://ethereum.o
 // The MD5 pin turns red the moment DawnSci's copy changes, so every change there is re-read here first.
 // DAWNSCI_FILE=<path> tests against a local checkout; DAWNSCI_URL=<url> against a preview.
 const DAWNSCI_URL = 'https://dawnsci.dawnstudio.app/oracle.js';
-const DAWNSCI_MD5 = 'fbde24290f49508fbdd810478428fa8d'; // re-pinned 2026-12-07 for il.loss (hectorchanht/dawnsci@bd0173f)
+const DAWNSCI_MD5 = '7db660fc02e67c290a6dd898cb2d5c5f'; // re-pinned 2026-12-09 for apy.fromRate / apy.fromApr (hectorchanht/dawnsci@1989677)
 function loadDawnSci() {
   let src;
   if (process.env.DAWNSCI_FILE) src = fs.readFileSync(process.env.DAWNSCI_FILE);
@@ -103,9 +103,9 @@ ok(/\$40 billion/.test(L.c2[0]) && /400 億/.test(L.c2[1]) && /\$4\.5 billion/.t
 // --- STATUS stays true ----------------------------------------------------------
 ok(!/No features are live|first release in preparation/i.test(L.k7[0] + L.k13[0]), 'STATUS no longer says nothing is live');
 ok(/x·y = k/.test(L.k7[0]) && /DawnSci/.test(L.k7[0]) && /x·y = k/.test(L.k7[1]) && /DawnSci/.test(L.k7[1]), 'STATUS pill names what is new and live: the pool toy, numbers by DawnSci');
-ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /first trap lesson, impermanent loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[1]) && /Grilling done/.test(L.k13[0]) && /Next: the second trap lesson, fake APY/.test(L.k13[0]) && /下一步：第二課陷阱，假 APY/.test(L.k13[1]) && !/Not live yet:[^.]*impermanent loss/.test(L.k13[0]), 'STATUS names what is live (pack + Space + pool toy + first trap), grilling done, and what is next (fake APY)');
-ok(/^First trap lesson live — impermanent loss/.test(L.k7[0]) && /^首課陷阱已上線——impermanent loss/.test(L.k7[1]) && /pool toy/.test(L.k7[0]) && /pool 玩具/.test(L.k7[1]), 'STATUS pill names the first trap lesson (and keeps the pool toy)');
-ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — live/.test(L.k4[0]) && /6\. The second trap lesson, fake APY — next/.test(L.k4[0]) && /5\. 首課陷阱——已上線.*6\. 第二課陷阱：假 APY——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, step 4 (pool toy) and 5 (first trap) live, step 6 (fake APY) next');
+ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /first trap lesson, impermanent loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[1]) && /second trap lesson, fake APY/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[1]) && /Grilling done/.test(L.k13[0]) && /Next: the third trap lesson, leverage liquidation/.test(L.k13[0]) && /下一步：第三課陷阱，槓桿清算/.test(L.k13[1]) && !/Not live yet:[^.]*(impermanent loss|APY)/.test(L.k13[0]) && !/尚未上線：[^。]*APY/.test(L.k13[1]), 'STATUS names what is live (pack + Space + pool toy + two traps), grilling done, and what is next (leverage liquidation)');
+ok(/^Second trap lesson live — fake APY/.test(L.k7[0]) && /^第二課陷阱已上線——假 APY/.test(L.k7[1]) && /impermanent loss/.test(L.k7[0]) && /impermanent loss/.test(L.k7[1]) && /pool toy/.test(L.k7[0]) && /pool 玩具/.test(L.k7[1]), 'STATUS pill names the second trap lesson (and keeps the first trap and the pool toy)');
+ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — live/.test(L.k4[0]) && /6\. The second trap lesson, fake APY — live/.test(L.k4[0]) && /7\. The third trap lesson, leverage liquidation — next/.test(L.k4[0]) && /5\. 首課陷阱——已上線.*6\. 第二課陷阱：假 APY——已上線.*7\. 第三課陷阱：槓桿清算[^—]*——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, steps 4 (pool toy), 5 (first trap) and 6 (fake APY) live, step 7 (leverage liquidation) next');
 
 // --- the grilling record (roadmap step 3) stays honest ---------------------------
 // Fails if: the page says grilling is done but the record is missing, a decision has no state,
@@ -353,6 +353,73 @@ const ladderEn = TR.fill(L.i3[0], DS, tcfg, 'en').text;
 }
 ok(html.indexOf('src="/pool.js"') < html.indexOf('src="/traps.js"') && html.indexOf('src="/traps.js"') < html.indexOf('const L=') && /OpenDeFiTraps\.mount\(el,l,window\.DawnSciOracle,document\)/.test(html) && /The lesson figures could not load/.test(html), 'page loads traps.js after DawnSci, fills the lesson on every language switch, and says so if traps.js is missing');
 ok(/impermanent loss/.test(readme) && /traps\.js/.test(readme), 'README documents traps.js and the impermanent-loss lesson');
+
+// --- the second trap lesson (roadmap step 6): fake APY, every figure from DawnSci apy.fromRate ----------
+// Fails if: a figure is typed into the lesson, traps.js keeps its own compounding formula, a figure is not what
+// DawnSci returned, the case's inputs stop matching what the SEC release prints, or a failed load / refusal hides behind a number.
+const APYF = DS.apy && DS.apy.fromRate;
+ok(typeof APYF === 'function', 'DawnSci exports apy.fromRate');
+const tap = ls.find(l => l.id === 'trap-apy');
+const SEC_CW6 = 'https://www.sec.gov/newsroom/press-releases/2024-134';
+ok(!!tap && tap.label === 'primary' && tap.sources.length >= 1 && tap.sources.every(isPrimary), 'trap-apy lesson is primary-labelled, every source on a primary host (sec.gov, a regulator): ' + (tap ? tap.sources : 'missing'));
+ok(!!tap && tap.sources.includes(SEC_CW6), 'trap-apy cites SEC press release 2024-134 (SEC v. CoinW6)');
+ok(!!tap && tap.checked === '2026-12-09' && /2026-12-09/.test(L.lp8[0]) && /2026-12-09/.test(L.lp8[1]) && tap.body.includes('data-i="lp8"'), 'trap-apy pill shows the date its source was checked');
+const apyTag = (/<article class="lesson" id="trap-apy"[^>]*>/.exec(html) || [''])[0];
+const acfgEl = { getAttribute: k => (new RegExp(k + '="([^"]+)"').exec(apyTag) || [])[1] };
+const acfg = TR.configApy(acfgEl);
+// The SEC release (checked 2026-12-09) prints, for CoinW6: "the schemers claimed that investors could earn up to a three
+// percent return per day" from its "staking, mining, and yield farming products". The case reads that over a 365-day year.
+const SEC_PRINTS = { quote: 'up to a three percent return per day', rate: 0.03, perYear: 365 };
+ok(acfg.rate === SEC_PRINTS.rate && acfg.n === SEC_PRINTS.perYear && acfg.dep > 0, 'the case\'s inputs (data-rate / data-n) are what SEC 2024-134 prints — "' + SEC_PRINTS.quote + '" over a 365-day year: ' + JSON.stringify(acfg));
+ok(/staking, mining, and yield farming/.test(L.a2[0]) && /staking、mining 及 yield farming/.test(L.a2[1]), 'trap-apy quotes the SEC\'s own product words (staking, mining, and yield farming)');
+ok(/taxes or fees/.test(L.a4[0]) && /稅款或費用/.test(L.a4[1]) && /fictitious/.test(L.a4[0]) && /alleg/i.test(L.a2[0] + L.a4[0] + L.a5[0]) && /指稱/.test(L.a4[1] + L.a5[1]), 'trap-apy says what the SEC alleges (fictitious balances, "taxes or fees" to withdraw) and that these are allegations');
+const apyKeys = tap ? [...tap.body.matchAll(/data-i="([^"]+)"/g)].map(x => x[1]).filter(k => /^a\d$/.test(k)) : [];
+ok(apyKeys.join(',') === 'a0,a1,a2,a3,a4,a5', 'trap-apy strings: ' + apyKeys);
+// None typed: outside the tokens, the fake-APY strings carry no figure at all (the platform's name, CoinW6, aside).
+apyKeys.forEach(k => [0, 1].forEach(i => {
+  const bare = L[k][i].replace(/\{[^}]+\}/g, '').replace(/CoinW6/g, '');
+  ok(!/\d/.test(bare), 'none typed: ' + k + ' (' + ['EN', '繁中'][i] + ') holds no figure outside DawnSci tokens: ' + (bare.match(/.{0,12}\d.{0,12}/) || [''])[0]);
+}));
+['a2', 'a3'].forEach(k => ok((L[k][0].match(/\{[^}]+\}/g) || []).sort().join() === (L[k][1].match(/\{[^}]+\}/g) || []).sort().join(), k + ': EN and 繁中 carry the same DawnSci tokens'));
+[0, 1].forEach(i => [...L.a3[i].matchAll(/\{L:([\d.]+)\}(?: a day)? → \{d:([\d.]+)\}/g)].forEach(m => ok(m[1] === m[2], 'ladder label {L:' + m[1] + '} asks DawnSci about the same rate ({d:' + m[2] + '})')));
+ok((L.a3[0].match(/\{d:/g) || []).length === 5 && (L.a3[0].match(/\{L:/g) || []).length === 5, 'fake-APY ladder has five daily rates');
+ok(!/Math\.pow|Math\.log|Math\.exp|\*\*|LN2|log1p/.test(trCode), 'one owner: traps.js types no compounding formula (no pow / log / **)');
+// Sentinel: a fake DawnSci whose apy.fromRate answers are deliberately wrong. The lesson must show exactly them.
+const AFAKE = { calls: [], apy: { fromRate: a => { AFAKE.calls.push(a); return { grade: 'A', apr: 7.77, apy: 12.345, growth: 13.345, doubling: 9.87 }; } } };
+['en', 'zh'].forEach((lg, i) => {
+  const f2 = TR.fillApy(L.a2[i], AFAKE, acfg, lg), f3 = TR.fillApy(L.a3[i], AFAKE, acfg, lg);
+  ok(f2.problem === null && f2.text.includes('777%') && f2.text.includes('1,235%') && f2.text.includes('×13') && f2.text.includes('13,345') && f2.text.includes('9.9') && !/\{/.test(f2.text), lg + ': fake-APY case shows DawnSci\'s answer as given (fake: APR 777%, APY 1,235%, ×13, 13,345 dollars, 9.9 days): ' + f2.text);
+  ok(!f2.text.includes('1,095%') && !f2.text.includes('48,483') && !f2.text.includes('23.4'), lg + ': traps.js computes nothing itself (true figures must not appear with a fake DawnSci)');
+  ok((f3.text.match(/1,234\.5%/g) || []).length === 5 && !/\{/.test(f3.text), lg + ': every fake-APY ladder figure is DawnSci\'s');
+});
+ok(AFAKE.calls.some(a => a.rate === 0.03 && a.n === 365) && [0.0001, 0.001, 0.005, 0.01, 0.03].every(r => AFAKE.calls.some(a => a.rate === r && a.n === 365)), 'DawnSci is asked about the case (3% a day, 365 periods) and each ladder rate');
+// Real DawnSci through the lesson: the SEC's 3% a day, compounded.
+const aEn = TR.fillApy(L.a2[0], DS, acfg, 'en').text, aZh = TR.fillApy(L.a2[1], DS, acfg, 'zh').text;
+[aEn, aZh].forEach((t, i) => ok(t.includes('3%') && t.includes('365') && t.includes('1,095%') && t.includes('4,848,172%') && t.includes('×48,483') && t.includes('48,482,725') && t.includes('1,000') && t.includes('23.4'), ['EN', '繁中'][i] + ': DawnSci on the SEC case — 3% a day → APR 1,095%, APY 4,848,172%, 1,000 → 48,482,725 dollars, doubling every 23.4 days: ' + t));
+const aLadder = TR.fillApy(L.a3[0], DS, acfg, 'en').text;
+[['0.01%', '3.7%'], ['0.1%', '44.0%'], ['0.5%', '517.5%'], ['1%', '3,678.3%'], ['3%', '4,848,172.5%']].forEach(([r, v]) => ok(aLadder.includes(r + (r === '0.01%' ? ' a day' : '') + ' → ' + v), 'fake-APY ladder ' + r + ' a day → ' + v + ' a year (DawnSci apy.fromRate): ' + aLadder));
+// No silent breakage: no DawnSci, or a refusal, shows "—" and a reason — never a number.
+['en', 'zh'].forEach((lg, i) => {
+  const d = TR.fillApy(L.a2[i], null, acfg, lg);
+  ok(d.problem === 'down' && !/\{|1,095|48,48|23\.4/.test(d.text) && d.text.includes('—'), lg + ': fake-APY lesson, DawnSci missing → every figure "—", problem "down"');
+  const REFA = { apy: { fromRate: () => ({ grade: 'R', reason: 'bad-input', why: { en: 'nope-en', zh: 'nope-zh' } }) } };
+  const rf = TR.fillApy(L.a3[i], REFA, acfg, lg);
+  ok(rf.problem && rf.problem.en === 'nope-en' && !/→ [\d,.]+%/.test(rf.text), lg + ': fake-APY lesson, DawnSci refusal → no figure, its reason carried');
+  const ok2 = TR.fillApy(L.a2[i], DS, acfg, lg);
+  ok(ok2.problem === null && !/[{}]/.test(ok2.text) && !/[{}]/.test(TR.fillApy(L.a3[i], DS, acfg, lg).text), lg + ': fake-APY strings — every token filled by DawnSci, none printed raw');
+});
+ok(TR.fillApy('{hodl}', DS, acfg, 'en').text === '{hodl}', 'fillApy: an unknown token is left visible (the string guard above catches a typo)');
+{ // mount() routes #trap-apy to the APY filler and warns on failure.
+  const warns = {};
+  const kids = apyKeys.map(k => ({ dataset: { i: k }, textContent: L[k][0] }));
+  const art = { id: 'trap-apy', getAttribute: acfgEl.getAttribute, querySelectorAll: () => kids, appendChild: w => { warns[w.id] = w; w.parentNode = { removeChild: x => { delete warns[x.id]; } }; } };
+  const doc = { getElementById: id => warns[id] || null, createElement: () => ({ setAttribute() {} }) };
+  ok(TR.mount(art, 'en', { il: DS.il }, doc) === 'down' && /could not load/.test(warns['trap-apy-warn'].textContent), 'mount #trap-apy with a DawnSci lacking apy.fromRate: says its figures could not load (no IL fallback)');
+  kids.forEach((e, j) => { e.textContent = L[apyKeys[j]][0]; });
+  ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-apy-warn'] && kids.find(e => e.dataset.i === 'a2').textContent.includes('1,095%'), 'mount #trap-apy with DawnSci: figures filled, warning cleared');
+}
+ok(TR.LESSONS.join() === 'trap-il,trap-apy' && /\['trap-il','trap-apy'\]\.forEach/.test(html), 'page mounts every trap lesson traps.js knows (trap-il, trap-apy)');
+ok(/fake-APY lesson/.test(readme) && /apy\.fromRate/.test(readme) && /2024-134/.test(readme), 'README documents the fake-APY lesson and its source');
 
 const pageJs = (/<script>(const L=[\s\S]*?)<\/script>/.exec(html) || [])[1] || '';
 ok(!!pageJs, 'page inline script found');

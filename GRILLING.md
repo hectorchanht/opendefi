@@ -46,9 +46,11 @@ Step 4 = **the interactive pool toy** (settled by the page, F2), built on Q1a (A
 
 Step 4 shipped 2026-12-07 (dispatched as a standing order) on the recommended Q1b / Q1c: one paper ETH / USDC pool, no live prices, fee off by default with a 0.3% toggle; Q1a done — DawnSci `xyk.swap` (hectorchanht/dawnsci@f76c34e) owns the math. Q1b / Q1c stay OPEN in the founder's hands: a change there is a change to `pool.js`, not a rebuild.
 
+Step 6 (fake APY, the second trap on the recommended Q2a order) shipped 2026-12-09 as a standing order: `#trap-apy`, case SEC press release 2024-134 (CoinW6, "up to a three percent return per day"). `sec.gov` was already a primary host, so Q2b was not needed and no host was added. Every figure comes from DawnSci `apy.fromRate` (hectorchanht/dawnsci@1989677). Q2a and Q2b stay OPEN; step 7 (leverage liquidation) follows the same recommended order unless the founder changes it.
+
 ## Platform Sync check
 
 1. Shared layer — PARTIAL, unchanged: the Space is still a private copy; Q3b files the fix.
-2. One owner per fact — PASS for x·y = k since step 4: the page, the toy and `test.js` all take it from DawnSci `xyk.swap`.
+2. One owner per fact — PASS for x·y = k since step 4 (DawnSci `xyk.swap`), impermanent loss since step 5 (`il.loss`) and compounding / APY since step 6 (`apy.fromRate`): the page, the toy, the lessons and `test.js` take every figure from DawnSci.
 3. Bridges named — PASS: DawnSci, OpenTeacher, OpenAcademy, OpenInsurance.
 4. Rebuildable from code — PASS: this record + README + `test.js`.
