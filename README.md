@@ -19,6 +19,7 @@ Status: Fifth trap lesson live — bridge hacks, every figure computed by DawnSc
 - Worked-example numbers must equal DawnSci's `xyk.swap` answer (loaded from dawnsci.dawnstudio.app, MD5-pinned; `DAWNSCI_FILE=<path>` tests a local checkout) — `test.js` keeps no copy of the math; Terra figures must match SEC release 2024-73.
 - STATUS and ROADMAP on the page and the `Status:` line here must say what is actually live.
 - Every string exists in EN and 繁中; no Simplified characters.
+- Lesson cards are previews (design-lint T17, conv-463): the page script clamps each long lesson to about 8 body lines at 360px and adds a "Read the whole lesson" / 「閱讀全課」 button that opens it in place (`aria-expanded`); a `#lesson` link (heading, Space row) opens that lesson; a lesson that already fits gets no button. The clamp is only the `.lesson.clamp` class the script adds, so without JS, and in print, every lesson shows in full.
 
 ## Pool toy rules (test.js fails if any breaks)
 - One owner: `pool.js` types no fee, no reserves, no formula; a fake DawnSci with deliberately wrong answers must show through unchanged.

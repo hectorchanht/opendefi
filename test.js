@@ -20,7 +20,7 @@ const L = m ? JSON.parse(m[1]) : {};
 const keys = [...html.matchAll(/data-i="([^"]+)"/g)].map(x => x[1]);
 keys.forEach(k => ok(Array.isArray(L[k]) && L[k].length === 2 && L[k][0].trim() && L[k][1].trim(),
   'string ' + k + ' exists in EN and 繁中'));
-Object.keys(L).forEach(k => ok(keys.includes(k), 'string ' + k + ' is used on the page (no orphans)'));
+Object.keys(L).forEach(k => ok(keys.includes(k) || new RegExp('\\bL\\.' + k + '\\b').test(html), 'string ' + k + ' is used on the page (no orphans)'));
 
 // --- truth labels + sources ---------------------------------------------------
 const LABELS = ['primary', 'secondary', 'unverified'];
@@ -214,7 +214,7 @@ ok(html.includes('<script src="' + SHARED_URL + '"></script>') && html.indexOf(S
 ok(SP.KEY === 'opendefi-space-v1', 'storage key unchanged since step 2: no learner loses their Space');
 ok(!/function parse|getItem|setItem|createObjectURL/.test(spSrc), 'space.js is config only: the storage / import / export rules live in the shared module');
 ok(/getElementById\('sp'\)/.test(spSrc) && /could not load/.test(spSrc), 'if the shared module fails to load, the Space section says so');
-ok(/OpenDeFiSpace\.mount\(sp,l,OpenDeFiSpace\.lessonsFrom\(document\)/.test(html) && /mountSpace\(l\);mountPool\(l\);mountTraps\(l\);\}/.test(html), 'page mounts the Space from its own lessons on every language switch');
+ok(/OpenDeFiSpace\.mount\(sp,l,OpenDeFiSpace\.lessonsFrom\(document\)/.test(html) && /mountSpace\(l\);mountPool\(l\);mountTraps\(l\);mountMore\(l\);\}/.test(html), 'page mounts the Space from its own lessons on every language switch');
 ok(/<section class="block" id="space">/.test(html) && /<div id="sp"><\/div>/.test(html), 'page has the Space section (#space deep link)');
 
 // --- the pool toy (roadmap step 4): every number from DawnSci, none computed here ---------------
@@ -689,6 +689,63 @@ ok(runPage('https://opendefi.dawnstudio.app/?lang=fr').text('k12') === L.k12[0],
   let threw = null; try { runPage('https://opendefi.dawnstudio.app/?lang=zh', { noSpace: true }); } catch (e) { threw = e; }
   ok(!threw, 'page: strings still switch when the Space module failed to load (no crash)' + (threw ? ': ' + threw.message : ''));
 }
+
+// --- lesson previews (design-lint T17, conv-463 / Dawn-App-Playbook §E) ------------------------------
+// Each lesson card shows a clamped preview (~8 body lines at 360px) with a "Read the whole lesson" button;
+// the full text opens in place, a #lesson deep link opens that lesson, and without JS nothing is clamped.
+// Fails if: the clamp applies without JS, a long lesson is not clamped or has no way to its full text, a short
+// lesson gets a pointless button, the toggle lies in aria-expanded or its label, a language switch duplicates
+// buttons or drops a reader's open lesson, or a #lesson link lands on a clamped card.
+ok(/\.lesson\.clamp\{max-height:[^}]*overflow:hidden/.test(html) && !/\.lesson\{[^}]*max-height/.test(html),
+  'lesson clamp lives only on .lesson.clamp (added by script), so without JS every lesson shows in full');
+ok(/@media print\{\.lesson\.clamp\{max-height:none\}/.test(html), 'printing a page prints every lesson in full');
+function runLessons(href, sizes) {
+  const els = keys.map(k => ({ dataset: { i: k }, textContent: '' }));
+  const attr = () => { const a = {}; return { a, setAttribute(k, v) { a[k] = String(v); }, onclick: null }; };
+  const byId = { 'b-en': attr(), 'b-zh': attr() };
+  const listeners = {};
+  const cls = () => { const c = new Set(); return { add: x => c.add(x), remove: x => c.delete(x), contains: x => c.has(x), toggle: (x, on) => (on ? c.add(x) : c.delete(x)) }; };
+  const created = [];
+  const arts = Object.entries(sizes).map(([id, h]) => {
+    const a = { id, dataset: {}, classList: cls(), nextElementSibling: null, scrollHeight: h, scrolled: 0,
+      get clientHeight() { return this.classList.contains('clamp') ? Math.min(h, 336) : h; },
+      after(b) { this.nextElementSibling = b; }, querySelectorAll: () => [], insertAdjacentHTML() {}, getBoundingClientRect: () => ({ top: -50 }), scrollIntoView() { this.scrolled++; } };
+    a.classList.add('lesson'); byId[id] = a; return a;
+  });
+  const doc = { documentElement: { lang: '' }, getElementById: id => byId[id] || null,
+    querySelectorAll: s => (s === '[data-i]' ? els : s === 'article.lesson[id]' ? arts : []),
+    createElement: () => { const b = { classList: cls(), hidden: false, textContent: '', a: {}, setAttribute(k, v) { this.a[k] = String(v); } }; Object.defineProperty(b, 'className', { set(v) { v.split(' ').forEach(x => b.classList.add(x)); } }); created.push(b); return b; } };
+  const u = new URL(href);
+  const sb = { URL, URLSearchParams, setTimeout, clearTimeout, document: doc,
+    location: { href, search: u.search, hash: u.hash }, history: { replaceState() {} },
+    addEventListener: (e, f) => { listeners[e] = f; } };
+  sb.window = sb;
+  Object.defineProperty(sb, 'localStorage', { get: () => ({ getItem: () => null, setItem() {}, removeItem() {} }) });
+  vm.runInNewContext(pageJs, sb);
+  return { sb, byId, arts, created, listeners, btn: id => byId[id].nextElementSibling };
+}
+{
+  const p = runLessons('https://opendefi.dawnstudio.app/', { xyk: 900, short: 200 });
+  const b = p.btn('xyk'), s = p.btn('short');
+  ok(p.byId.xyk.classList.contains('clamp') && b && !b.hidden && b.a['aria-expanded'] === 'false' && b.a['aria-controls'] === 'xyk' && b.textContent === L.mo[0],
+    'lesson preview: a long lesson loads clamped, with a visible "' + L.mo[0] + '" button (aria-expanded=false) controlling it');
+  ok(!p.byId.short.classList.contains('clamp') && s && s.hidden, 'lesson preview: a lesson that already fits is not clamped and its button stays hidden');
+  b.onclick();
+  ok(!p.byId.xyk.classList.contains('clamp') && b.a['aria-expanded'] === 'true' && b.textContent === L.ml[0], 'lesson preview: the button opens the full lesson in place (aria-expanded=true, "' + L.ml[0] + '")');
+  p.byId['b-zh'].onclick();
+  ok(p.created.length === 2 && !p.byId.xyk.classList.contains('clamp') && b.textContent === L.ml[1], 'lesson preview: a language switch keeps the open lesson open, relabels in 繁中, adds no second button');
+  b.onclick();
+  ok(p.byId.xyk.classList.contains('clamp') && b.a['aria-expanded'] === 'false' && b.textContent === L.mo[1] && p.byId.xyk.scrolled === 1, 'lesson preview: closing clamps again and scrolls the lesson back into view when its top is off-screen');
+}
+{
+  const p = runLessons('https://opendefi.dawnstudio.app/#trap-il', { xyk: 900, 'trap-il': 1400 });
+  ok(!p.byId['trap-il'].classList.contains('clamp') && p.btn('trap-il').a['aria-expanded'] === 'true' && p.byId.xyk.classList.contains('clamp'), 'lesson preview: a #trap-il deep link loads that lesson open, the others stay previews');
+  p.sb.location.hash = '#xyk'; p.listeners.hashchange && p.listeners.hashchange();
+  ok(typeof p.listeners.hashchange === 'function' && !p.byId.xyk.classList.contains('clamp'), 'lesson preview: following a lesson link (#xyk heading, a Space row) opens that lesson');
+  p.sb.location.hash = '#%E0%A4%A'; let threw = null; try { p.listeners.hashchange(); } catch (e) { threw = e; }
+  ok(!threw, 'lesson preview: a malformed #hash does not throw');
+}
+ok(/Read the whole lesson/.test(readme) && /design-lint T17/.test(readme), 'README documents the lesson preview clamp (design-lint T17)');
 
 // (b) space.js when the shared module did not load: says so where the Space would be.
 // Fails if: the fallback throws, stays silent, or still exposes a half-built OpenDeFiSpace.
