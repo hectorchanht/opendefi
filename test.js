@@ -776,7 +776,7 @@ function runDA({ dnt = '', off = false } = {}) {
     setInterval: () => 1, clearInterval() {},
     navigator: { doNotTrack: dnt, sendBeacon: (u, b) => { sent.push({ u, body: JSON.parse(b.s) }); return true; } },
     fetch: (u, o) => { sent.push({ u, body: JSON.parse(o.body) }); return Promise.resolve(); },
-    location: { pathname: '/', host: 'opendefi.dawnstudio.app', href: 'https://opendefi.dawnstudio.app/' },
+    location: { pathname: '/', host: 'opendefi.dawnstudio.app', origin: 'https://opendefi.dawnstudio.app', href: 'https://opendefi.dawnstudio.app/' },
     document: { documentElement: { lang: 'en' }, visibilityState: 'visible', addEventListener: (t, f) => { docL[t] = f; } },
     addEventListener: (t, f) => { winL[t] = f; },
     innerWidth: 1280,
@@ -918,6 +918,97 @@ ok(TR.fill('{hodl}', DS, tcfg, 'en').text === '{hodl}', 'traps fill: an unknown 
 const dsBridge = SP.BRIDGES.find(b => b.id === 'dawnsci') || {};
 knownBug(!(typeof IL === 'function' && (/impermanent loss (are|is) not in it/i.test(dsBridge.en || '') || /impermanent loss 尚未/.test(dsBridge.zh || ''))),
   'space.js: the DawnSci bridge says "impermanent loss is not in it yet" (EN + 繁中), but DawnSci il.loss exists and computes every #trap-il figure');
+
+// --- coverage burn 2026-12-14: analytics v1.3.0 client error capture + the 404 page ----------------------
+// Fails if: an uncaught error or rejection stops becoming exactly one `error` event, a Space note / e-mail / long number /
+// URL token in an error message reaches PostHog, a source path keeps its query or fragment, the 5-per-page cap or the
+// same-error-once rule breaks, a failed resource load counts as a JS error, Do Not Track still installs the listeners,
+// the module assigns window.onerror (clobbering the page's own), or the 404 page loses its noindex / way home / 繁中 line.
+{
+  const errEvs = d => d.sent.flatMap(s => s.body.batch).filter(e => e.event === 'error');
+  // One uncaught error → one event, sent at once (no flush call: the page may be about to die).
+  {
+    const d = runDA();
+    ok(typeof d.winL.error === 'function' && typeof d.winL.unhandledrejection === 'function', 'analytics errors: the page init (no errors:false) installs the error + unhandledrejection listeners');
+    ok(d.sb.onerror === undefined && d.sb.onunhandledrejection === undefined, 'analytics errors: listeners are added, window.onerror is never assigned (a page handler keeps working)');
+    d.winL.error({ message: 'Uncaught SyntaxError: Unexpected token \'M\', "MY-SECRET-NOTE" is not valid JSON', filename: 'https://opendefi.dawnstudio.app/space.js?v=123#xyk', lineno: 12, colno: 3, error: null });
+    const e = errEvs(d);
+    ok(e.length === 1, 'analytics errors: one uncaught error → one `error` event, flushed immediately (got ' + e.length + ')');
+    const p = (e[0] || {}).properties || {};
+    ok(p.error_kind === 'error' && p.line === 12 && p.col === 3 && p.page_path === '/', 'analytics errors: carries error_kind, line, col and page path');
+    ok(p.source === '/space.js', 'analytics errors: a same-origin source is its path only — no query, no fragment (got ' + p.source + ')');
+    ok(typeof p.message === 'string' && !/MY-SECRET-NOTE|^Uncaught/.test(p.message) && p.message.includes('SyntaxError'), 'analytics errors: a Space note quoted in a JSON.parse message never leaves the page; the "Uncaught" prefix goes (got ' + p.message + ')');
+    const allowedErr = ['game', 'product_type', 'game_version', 'lang', 'session_id', 'is_returning', 'platform', '$lib', '$lib_version', '$ip', '$geoip_disable', '$process_person_profile',
+      'error_kind', 'message', 'source', 'line', 'col', 'page_path'];
+    ok(e.every(x => Object.keys(x.properties).every(k => allowedErr.includes(k))) && !('stack' in p), 'analytics errors: only the declared error properties, no stack');
+    ok(p.$ip === '0.0.0.0' && p.$geoip_disable === true && p.$process_person_profile === false, 'analytics errors: error events keep the no-IP / no-profile guardrails');
+    d.winL.error({ message: 'Uncaught SyntaxError: Unexpected token \'M\', "MY-SECRET-NOTE" is not valid JSON', filename: 'https://opendefi.dawnstudio.app/space.js?v=999', lineno: 12, colno: 3, error: null });
+    ok(errEvs(d).length === 1, 'analytics errors: the same error again (only the query differs) is not sent twice');
+  }
+  // Scrub: e-mail, long numbers, URL tokens; length cap; cross-origin source keeps origin + path only.
+  {
+    const d = runDA();
+    d.winL.error({ message: 'Error: save failed for bob.lee@example.com order 1234567 at https://api.example.com/v1/x?token=abc123#frag', filename: 'https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js?k=SECRETKEY#h', lineno: 1, colno: 1, error: null });
+    const p = (errEvs(d)[0] || {}).properties || {};
+    ok(!/bob\.lee|example\.com order|1234567|token=|abc123|frag/.test(p.message || 'x') && /\[email\]/.test(p.message) && /https:\/\/api\.example\.com\/v1\/x/.test(p.message),
+      'analytics errors: e-mail, 5+ digit numbers and URL queries are stripped from the message, the URL path kept (got ' + p.message + ')');
+    ok(p.source === 'https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js', 'analytics errors: a cross-origin source is origin + path, never its query or fragment (got ' + p.source + ')');
+    d.winL.error({ message: 'RangeError: ' + 'x'.repeat(500), filename: '', lineno: 2, colno: 0, error: null });
+    ok((errEvs(d)[1] || { properties: { message: 'y'.repeat(999) } }).properties.message.length <= 200, 'analytics errors: the message is capped at 200 characters');
+  }
+  // Not a JS error: a failed <img>/<script> load dispatches a bare Event with no message.
+  {
+    const d = runDA();
+    d.winL.error({ type: 'error', target: {} });
+    d.winL.error({ message: '', filename: 'https://opendefi.dawnstudio.app/og.png' });
+    d.winL.error(null);
+    ok(errEvs(d).length === 0, 'analytics errors: a bare Event (failed resource load) or an empty message is not a client error');
+  }
+  // At most 5 per page load.
+  {
+    const d = runDA();
+    for (let i = 0; i < 8; i++) d.winL.error({ message: 'TypeError: boom ' + 'abcdefgh'[i], filename: 'https://opendefi.dawnstudio.app/traps.js', lineno: i + 1, colno: 1, error: null });
+    ok(errEvs(d).length === 5, 'analytics errors: 8 distinct errors → at most 5 events per page load (got ' + errEvs(d).length + ')');
+  }
+  // Unhandled rejections: an Error reason, a non-error reason, a reason that throws when read.
+  {
+    const d = runDA();
+    d.winL.unhandledrejection({ reason: new TypeError('DS.xyk.swap is not a function') });
+    d.winL.unhandledrejection({ reason: 42 });
+    let threw = false;
+    try { d.winL.unhandledrejection({ reason: { name: 'Error', get message() { throw new Error('nope'); } } }); } catch (x) { threw = true; }
+    const ms = errEvs(d).map(x => x.properties);
+    ok(!threw && ms.every(x => x.error_kind === 'rejection' && x.source === '' && x.line === 0), 'analytics errors: rejections are kind "rejection", no source, and a hostile reason never throws into the page');
+    ok(ms.length === 3 && ms[0].message === 'TypeError: DS.xyk.swap is not a function' && ms[1].message === 'non-error rejection' && ms[2].message === 'unreadable rejection',
+      'analytics errors: Error reason → "Name: message"; other reasons → "non-error rejection"; unreadable → "unreadable rejection" (got ' + JSON.stringify(ms.map(x => x.message)) + ')');
+  }
+  // Do Not Track and the opt-out flag: no listener at all, so no error is ever even scrubbed.
+  {
+    const a = runDA({ dnt: '1' }), b = runDA({ off: true });
+    ok(!a.winL.error && !a.winL.unhandledrejection && !b.winL.error && !b.winL.unhandledrejection, 'analytics errors: Do Not Track / opt-out flag → the error listeners are never installed');
+    const c = runDA(); c.sb.DA.setOptOut(true); const n = c.sent.length;
+    c.winL.error({ message: 'TypeError: late', filename: '', lineno: 1, colno: 1, error: null });
+    ok(c.sent.length === n, 'analytics errors: after setOptOut(true) an error sends nothing');
+  }
+  // Reported, not fixed (coverage burn is test-only; the module is the fleet-shared Dawn Analytics block, owned by dawn-studio).
+  // The scrub pairs quotes left to right, so an apostrophe earlier in the message ("Can't") swallows the opening quote of
+  // the user's snippet and leaves the snippet itself in the message — against the header's "quoted text ... stripped".
+  {
+    const d = runDA();
+    d.winL.error({ message: "Error: Can't save note 'MY-SECRET-NOTE'", filename: '', lineno: 1, colno: 1, error: null });
+    const msg = ((errEvs(d)[0] || {}).properties || {}).message || '';
+    knownBug(!/MY-SECRET-NOTE/.test(msg), 'analytics scrub: an apostrophe before a quoted snippet ("Can\'t save note \'X\'") leaks the snippet to PostHog (sent: ' + msg + ')');
+  }
+}
+// The 404 page (Dawn 404 v1 stub): unknown paths answer 404 with a way home, in both languages, and are not indexed.
+{
+  const p404 = fs.readFileSync(path.join(__dirname, '404.html'), 'utf8');
+  ok(/<meta name="robots" content="noindex">/.test(p404), '404: noindex (a dead URL never lands in search results)');
+  ok(/<a href="\/">/.test(p404) && /<title>[^<]*OpenDeFi<\/title>/.test(p404), '404: names OpenDeFi and links home (/)');
+  ok(/找不到這一頁/.test(p404) && /返回 OpenDeFi/.test(p404) && !SIMPLIFIED.test(p404), '404: says it in 繁中 too, no Simplified characters');
+  ok(/<script src="https:\/\/dawnstudio\.app\/lib\/dawn-404\/v1\/dawn-404\.js" data-product="opendefi"/.test(p404), '404: loads the shared Dawn 404 module as product opendefi');
+  ok(!/posthog|phc_/i.test(p404), '404: carries no analytics key of its own (the shared module owns that)');
+}
 
 // --- live --------------------------------------------------------------------------------
 async function live() {
