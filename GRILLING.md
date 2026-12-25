@@ -40,6 +40,43 @@ States (`test.js` checks every decision carries one):
 
 - **Q4a — Bridge depth into OpenTeacher / OpenAcademy.** **OPEN**. Recommended: OpenDeFi publishes its lessons in a machine-readable file (`lessons.json`: id, title EN / 繁中, truth label, checked date, sources, URL) generated from the page's own `<article class="lesson">` (one source); OpenTeacher imports it as a path; the Space's "I could teach this back" tick links to that OpenTeacher path with the lesson id. Depends on OpenTeacher agreeing a format (F6) — a cross-product call.
 
+#### Q4a format fit — `opendefi.lessons/v1` against OpenTeacher (2026-12-25, step 11.1, read-only on OpenTeacher)
+
+Read: OpenTeacher `src/lib/data.js`, `ladder.js`, `state.svelte.js`, `App.svelte`, `StepCard.svelte`, `BossGate.svelte`, its pedagogy playbook and its deploy workflow. Nothing was changed there.
+
+**What maps**
+
+| `lessons.json` | OpenTeacher | Fit |
+|---|---|---|
+| `title.en` / `title.zh` | step title `t.en` / `t.zh` | direct |
+| `lessons[]` order | `STEPS[]` order | direct |
+| `id` | none: a step is its array position | needs an id on the OpenTeacher side |
+| `url` | none | new: "read the lesson" link |
+| `label`, `checked`, `sources` | none on a step (its canon DB has labels) | new: shown on the card |
+| `dawnsci` | none | ignored by the import |
+
+**What is missing**
+
+- In `lessons.json`: every field a step teaches and tests with (`teach`, `q`, `opts`, `ans`, `hint`, `good`, `bad`) and the boss questions. The file is lesson metadata, so it cannot fill a `StepCard` or pass `auditPath`. It also lacks the three key points that the playbook judges a teach-back against.
+- In OpenTeacher: a second path (one `STEPS`, one `BOSS`, "6" written into the copy), progress per path (one localStorage key, saved by position), a deep link to a path or a lesson, and a teach-back card (rung 2 is defined in `ladder.js`; no component plays it and no AI judge exists).
+- In the Space: the shared Dawn Space module has no per-row link beside the "I could teach this back" tick. That needs one optional config function in the module (repo dawn-studio), not a fork in `space.js`.
+
+**What already works:** the live file answers `application/json` with `access-control-allow-origin: *` and `max-age=0, must-revalidate`, so OpenTeacher can read it in the browser with no proxy.
+
+**Recommended contract (one)**
+
+1. `opendefi.lessons/v1` stays as it is. OpenTeacher uses it for a *teach-back path*, a new card type next to the quiz path: title, label, checked date, sources, "read the lesson" link, then "explain it in your own words". No quiz is invented for a lesson that has none.
+2. OpenTeacher reads the live URL when the path opens, not at build time: a build-time copy goes stale until OpenTeacher is next deployed. It stores no title, label or source. If the file cannot load or `format` is not `opendefi.lessons/v1`, the path says so and links to OpenDeFi.
+3. OpenTeacher needs only `format` and, per lesson, `id`, `url`, `title.en`, `title.zh`, `label`, `checked`, `sources[].url`, `sources[].title`; it ignores any other field. Adding a field keeps `v1`; removing, renaming or changing the meaning of one of these makes `v2`.
+4. `id` is permanent. Progress is saved per path under the lesson id, never by position. The existing `openteacher-v1-progress` key is not touched.
+5. Deep link: `https://openteacher.dawnstudio.app/#path=opendefi&lesson=<id>`. An unknown id opens the path and says the lesson was not found.
+6. Finishing a card is the learner's own claim and is labelled so; it does not award rung 2 until something judges it. Later, an optional `points` field (three key points, EN / 繁中, owned by the OpenDeFi page) gives that judge its yardstick.
+7. Contract tests: OpenDeFi's `test.js` pins the fields in 3; OpenTeacher's test parses the live file with the same reader the page uses, and a scheduled run turns red on drift.
+
+Studied: consumer-driven contracts (Ian Robinson, martinfowler.com: a consumer validates "just enough" and ignores what it does not use — points 3 and 7); schema.org `LearningResource` (`teaches` and `assesses` are separate properties — this file says what is taught, not how it is assessed, hence points 1 and 6).
+
+Q4a stays OPEN. Building this changes OpenTeacher and the shared Space module, so it waits for the founder's yes.
+
 ## What this settles for step 4
 
 Step 4 = **the interactive pool toy** (settled by the page, F2), built on Q1a (AUTO, DawnSci owns the math). Its form (Q1b, Q1c) waits for the founder's yes on the recommendation above; nothing in step 4 needs Q2–Q4.
