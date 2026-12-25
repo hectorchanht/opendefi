@@ -103,9 +103,9 @@ ok(/\$40 billion/.test(L.c2[0]) && /400 億/.test(L.c2[1]) && /\$4\.5 billion/.t
 // --- STATUS stays true ----------------------------------------------------------
 ok(!/No features are live|first release in preparation/i.test(L.k7[0] + L.k13[0]), 'STATUS no longer says nothing is live');
 ok(/x·y = k/.test(L.k7[0]) && /DawnSci/.test(L.k7[0]) && /x·y = k/.test(L.k7[1]) && /DawnSci/.test(L.k7[1]), 'STATUS pill names what is new and live: the pool toy, numbers by DawnSci');
-ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /first trap lesson, impermanent loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[1]) && /second trap lesson, fake APY/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[1]) && /third trap lesson, leverage liquidation/.test(L.k13[0]) && /liq\.price/.test(L.k13[0]) && /第三課陷阱：槓桿清算/.test(L.k13[1]) && /liq\.price/.test(L.k13[1]) && /fourth trap lesson, rug pulls/.test(L.k13[0]) && /rug\.pull/.test(L.k13[0]) && /第四課陷阱：rug pull/.test(L.k13[1]) && /rug\.pull/.test(L.k13[1]) && /fifth trap lesson, bridge hacks/.test(L.k13[0]) && /bridge\.drain/.test(L.k13[0]) && /第五課陷阱：跨鏈橋被盜/.test(L.k13[1]) && /bridge\.drain/.test(L.k13[1]) && /Grilling done/.test(L.k13[0]) && /and lessons\.json, every lesson's title/.test(L.k13[0]) && /及 lessons\.json：以本頁生成/.test(L.k13[1]) && /Next: OpenTeacher imports lessons\.json/.test(L.k13[0]) && /下一步：[^。]*OpenTeacher 匯入 lessons\.json/.test(L.k13[1]) && /Not live yet: that import/.test(L.k13[0]) && /尚未上線：上述匯入/.test(L.k13[1]) && !/Not live yet:[^.]*(impermanent loss|APY|liquidation|rug|bridge)/.test(L.k13[0]) && !/尚未上線：[^。]*(APY|liquidation|清算|rug|跨鏈橋)/.test(L.k13[1]), 'STATUS names what is live (pack + Space + pool toy + five traps), lessons.json), grilling done, and what is next (the OpenTeacher import, said to be not live)');
-ok(/^lessons\.json live — /.test(L.k7[0]) && /^lessons\.json 已上線——/.test(L.k7[1]) && /impermanent loss, fake APY, leverage liquidation, rug pulls, bridge hacks/.test(L.k7[0]) && /impermanent loss、假 APY、槓桿清算、rug pull、跨鏈橋被盜/.test(L.k7[1]) && /pool toy/.test(L.k7[0]) && /pool 玩具/.test(L.k7[1]), 'STATUS pill names lessons.json (and keeps the five traps and the pool toy)');
-ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — live/.test(L.k4[0]) && /6\. The second trap lesson, fake APY — live/.test(L.k4[0]) && /7\. The third trap lesson, leverage liquidation — live/.test(L.k4[0]) && /8\. The fourth trap lesson, rug pulls — live/.test(L.k4[0]) && /9\. The fifth trap lesson, bridge hacks — live/.test(L.k4[0]) && /10\. lessons\.json — live/.test(L.k4[0]) && /11\. Teach it back[^—]*—.*OpenTeacher.*— next\.$/.test(L.k4[0]) && /5\. 首課陷阱——已上線.*6\. 第二課陷阱：假 APY——已上線.*7\. 第三課陷阱：槓桿清算[^—]*——已上線.*8\. 第四課陷阱：rug pull——已上線.*9\. 第五課陷阱：跨鏈橋被盜[^—]*——已上線.*10\. lessons\.json——已上線.*11\. 學完再教——[^—]*OpenTeacher[^—]*——下一步。$/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, steps 4-9 (pool toy, five traps: impermanent loss, fake APY, leverage liquidation, rug pulls, bridge hacks) live, step 10 (lessons.json) live, step 11 (OpenTeacher import) next');
+ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /first trap lesson, impermanent loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[1]) && /second trap lesson, fake APY/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[1]) && /third trap lesson, leverage liquidation/.test(L.k13[0]) && /liq\.price/.test(L.k13[0]) && /第三課陷阱：槓桿清算/.test(L.k13[1]) && /liq\.price/.test(L.k13[1]) && /fourth trap lesson, rug pulls/.test(L.k13[0]) && /rug\.pull/.test(L.k13[0]) && /第四課陷阱：rug pull/.test(L.k13[1]) && /rug\.pull/.test(L.k13[1]) && /fifth trap lesson, bridge hacks/.test(L.k13[0]) && /bridge\.drain/.test(L.k13[0]) && /第五課陷阱：跨鏈橋被盜/.test(L.k13[1]) && /bridge\.drain/.test(L.k13[1]) && /Grilling done/.test(L.k13[0]) && /lessons\.json, every lesson's title/.test(L.k13[0]) && /lessons\.json：以本頁生成/.test(L.k13[1]) && /and teach it back: OpenTeacher reads that file live/.test(L.k13[0]) && /及學完再教：OpenTeacher 直接讀取該檔案/.test(L.k13[1]) && /Not live yet: anything that checks a teach-back/.test(L.k13[0]) && /尚未上線：核對你講得對不對/.test(L.k13[1]) && !/Not live yet:[^.]*(impermanent loss|APY|liquidation|rug|bridge)/.test(L.k13[0]) && !/尚未上線：[^。]*(APY|liquidation|清算|rug|跨鏈橋)/.test(L.k13[1]), 'STATUS names what is live (pack + Space + pool toy + five traps + lessons.json + teach it back), grilling done, and that nothing checks a teach-back yet');
+ok(/^Teach it back live — .*OpenTeacher/.test(L.k7[0]) && /^學完再教已上線——.*OpenTeacher/.test(L.k7[1]) && /impermanent loss, fake APY, leverage liquidation, rug pulls, bridge hacks/.test(L.k7[0]) && /impermanent loss、假 APY、槓桿清算、rug pull、跨鏈橋被盜/.test(L.k7[1]) && /pool toy/.test(L.k7[0]) && /pool 玩具/.test(L.k7[1]), 'STATUS pill names teach it back (and keeps the five traps and the pool toy)');
+ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — live/.test(L.k4[0]) && /6\. The second trap lesson, fake APY — live/.test(L.k4[0]) && /7\. The third trap lesson, leverage liquidation — live/.test(L.k4[0]) && /8\. The fourth trap lesson, rug pulls — live/.test(L.k4[0]) && /9\. The fifth trap lesson, bridge hacks — live/.test(L.k4[0]) && /10\. lessons\.json — live/.test(L.k4[0]) && /11\. Teach it back — live \(December 2026\): OpenTeacher reads lessons\.json/.test(L.k4[0]) && !/— next\b/.test(L.k4[0]) && /5\. 首課陷阱——已上線.*6\. 第二課陷阱：假 APY——已上線.*7\. 第三課陷阱：槓桿清算[^—]*——已上線.*8\. 第四課陷阱：rug pull——已上線.*9\. 第五課陷阱：跨鏈橋被盜[^—]*——已上線.*10\. lessons\.json——已上線.*11\. 學完再教——已上線（2026 年 12 月）：OpenTeacher 直接讀取 lessons\.json/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, steps 4-9 (pool toy, five traps: impermanent loss, fake APY, leverage liquidation, rug pulls, bridge hacks) live, step 10 (lessons.json) live, step 11 (teach it back on OpenTeacher) live');
 
 // --- the grilling record (roadmap step 3) stays honest ---------------------------
 // Fails if: the page says grilling is done but the record is missing, a decision has no state,
@@ -138,7 +138,7 @@ ok(/rel="canonical" href="https:\/\/opendefi\.dawnstudio\.app\/"/.test(html), 'c
 // the moment the shared copy changes, so every change there is re-read here before it is called fine.
 // DAWN_SPACE_FILE=<path> tests against a local checkout; DAWN_SPACE_URL=<url> against a preview.
 const SHARED_URL = 'https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js';
-const SHARED_MD5 = '49692b9e6639cc562293aa41bde9fea5';
+const SHARED_MD5 = 'b8cab9dd3a1ec3bad361a68d1af46e52'; // re-pinned 2026-12-25 for the optional rowLink (hectorchanht/dawn-studio)
 function loadShared() {
   let src;
   if (process.env.DAWN_SPACE_FILE) src = fs.readFileSync(process.env.DAWN_SPACE_FILE);
@@ -161,6 +161,7 @@ ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\bDA\.|posthog
   'privacy: space.js makes no network call and never touches analytics or cookies');
 ok(!/\d\s*%|\$\s*\d|\d\s*(ETH|USDC|USD)\b/.test(spCode), 'no numbers: space.js types no rates or amounts');
 const packIds = ls.map(l => l.id);
+const TEACH_PATH = 'https://openteacher.dawnstudio.app/#path=opendefi'; // the deep link OpenTeacher's parseHash() reads
 const titleKey = l => (/<h3><a href="#[^"]+" data-i="([^"]+)"/.exec(l.body) || [])[1];
 const pack = i => ls.map(l => ({ id: l.id, title: L[titleKey(l)][i] }));
 ls.forEach(l => ok(!spCode.includes("'" + l.id + "'") && !spCode.includes('"' + l.id + '"') && !spCode.includes(L[titleKey(l)][0]) && !spCode.includes(L[titleKey(l)][1]),
@@ -199,6 +200,9 @@ ok(SP.renderHTML('en', st, pack(0), false).includes('class="sp-warn"') && !SP.re
   packIds.forEach(id => ok(h.includes('href="#' + id + '"'), lg + ': Space row links to #' + id));
   ok(SP.BRIDGES.every(b => h.includes('href="' + b.url + '"')), lg + ': every bridge renders');
   ok(!/<script|data-cta/i.test(h), lg + ': Space has no script and no analytics hooks');
+  // Teach it back (roadmap step 11): every row links to its own card on OpenTeacher, by the page's lesson id.
+  packIds.forEach(id => ok(h.includes('<a class="sp-link" href="' + TEACH_PATH + '&amp;lesson=' + id + '"'), lg + ': Space row ' + id + ' links to its OpenTeacher card'));
+  ok((h.match(/class="sp-link"/g) || []).length === ls.length && h.includes(['>Teach it back on OpenTeacher<', '>到 OpenTeacher 反過來教<'][i]), lg + ': one teach-back link per lesson, in that language');
   ok(/ checked>/.test(h) && h.includes('where does the fee go?'), lg + ': saved state is shown back');
 });
 ok(SP.renderHTML('en', SP.empty(), pack(0), true).includes('<strong id="sp-done">0</strong>'), 'empty Space renders 0 done');
@@ -942,11 +946,18 @@ ls.forEach((l, i) => {
   ok(l.id.startsWith('trap-') ? typeof fn === 'function' && e.dawnsci.src === DAWNSCI_URL : e.dawnsci === null, 'lessons.json ' + l.id + ': a trap names a function DawnSci really exports, other lessons name none');
 });
 ok(['trap-il:il.loss', 'trap-apy:apy.fromRate', 'trap-liq:liq.price', 'trap-rug:rug.pull', 'trap-bridge:bridge.drain'].every(x => lj.lessons.some(l => l.dawnsci && l.id + ':' + l.dawnsci.fn === x)), 'lessons.json: each trap names its own DawnSci function');
+// The fields OpenTeacher needs (its src/lib/teachback.js readLessons(), GRILLING Q4a contract point 3). Removing, renaming or
+// changing the meaning of one breaks its teach-back path: that is a new `format`, agreed there first. Adding a field is fine.
+const consumerNeeds = f => f.format === 'opendefi.lessons/v1' && f.lessons.length > 0 && f.lessons.every(l =>
+  /^[a-z0-9]+(-[a-z0-9]+)*$/.test(l.id || '') && String(l.url).startsWith('https://opendefi.dawnstudio.app/') && l.title && l.title.en && l.title.zh && l.label &&
+  /^\d{4}-\d{2}-\d{2}$/.test(l.checked) && Array.isArray(l.sources) && l.sources.length > 0 && l.sources.every(s => s.title && /^https:\/\//.test(s.url)));
+ok(consumerNeeds(lj), 'lessons.json keeps every field OpenTeacher reads (contract v1)');
+['id', 'url', 'title', 'label', 'checked', 'sources'].forEach(k => { const c = JSON.parse(ljRaw); delete c.lessons[0][k]; ok(!consumerNeeds(c), 'contract check bites: a lesson without ' + k + ' is caught'); });
 // The drift check bites: a page edit that is not regenerated no longer matches, and a broken page is refused, not half-exported.
 ok(LJ.serialize(LJ.build(html.replace('data-label="primary"', 'data-label="secondary"'))) !== ljRaw, 'lessons.json drift: a changed label on the page is caught');
 ['<article class="lesson"', 'const L={'].forEach(cut => { let threw = false; try { LJ.build(html.split(cut).join('<x ')); } catch (e) { threw = true; } ok(threw, 'lessons.js refuses a page without ' + cut); });
 ok(/<link rel="alternate" type="application\/json" href="\/lessons\.json"/.test(html), 'the page head points to lessons.json');
-ok(/opendefi\.lessons\/v1/.test(readme) && /wait until OpenTeacher agrees a format/.test(readme), 'README names lessons.json, its format, and that the OpenTeacher import waits');
+ok(/opendefi\.lessons\/v1/.test(readme) && readme.includes(TEACH_PATH + '&lesson=<id>'), 'README names lessons.json, its format, and the OpenTeacher deep link');
 
 // --- live --------------------------------------------------------------------------------
 async function live() {
@@ -963,6 +974,12 @@ async function live() {
     ok(r.status === 200 && /^application\/json\b/.test(ct), 'live lessons.json is served as application/json, got ' + r.status + ' ' + ct);
   }
   { const b = await get(SHARED_URL); ok(b && md5(b) === SHARED_MD5, 'live shared Dawn Space md5 ' + (b ? md5(b) : 'unreachable') + ' == pinned ' + SHARED_MD5); }
+  { // The teach-back link resolves: the OpenTeacher build that is live reads this file, this format and this deep link.
+    const page = String(await get('https://openteacher.dawnstudio.app/') || '');
+    const js = await Promise.all([...page.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)].map(m => get('https://openteacher.dawnstudio.app' + m[1])));
+    const app = js.map(String).join('\n');
+    ['https://opendefi.dawnstudio.app/lessons.json', 'opendefi.lessons/v1', '#path='].forEach(x => ok(app.includes(x), 'live OpenTeacher app knows ' + x));
+  }
   for (const b of SP.BRIDGES) {
     const body = await get(b.url.split('#')[0]);
     ok(body && (!b.anchor || body.toString('utf8').includes('id="' + b.anchor + '"')), 'live bridge ' + b.id + ' resolves' + (b.anchor ? ' with #' + b.anchor : '') + ': ' + b.url);

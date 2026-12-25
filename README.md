@@ -3,7 +3,7 @@
 OpenDeFi is where the money goes: open crypto worth talking about by everyone at every age — the Uniswap formula, staking, and the traps, taught honestly. Education, never advice.
 
 Live: https://opendefi.dawnstudio.app/
-Status: lessons.json live — every lesson on this page in one machine-readable file; five trap lessons, every figure computed by DawnSci: impermanent loss, fake APY, leverage liquidation, rug pulls, bridge hacks; pool toy: trade against x·y = k on paper
+Status: Teach it back live — read a lesson here, then explain it in your own words on OpenTeacher; five trap lessons, every figure computed by DawnSci: impermanent loss, fake APY, leverage liquidation, rug pulls, bridge hacks; pool toy: trade against x·y = k on paper
 
 ## Files
 - `index.html` — the page (EN / 繁中; `?lang=zh` keeps 繁中 in the URL; each lesson has its own `#id`; the Space is at `#space`).
@@ -13,7 +13,7 @@ Status: lessons.json live — every lesson on this page in one machine-readable 
 - `lessons.json` — the lessons in one machine-readable file (roadmap step 10, https://opendefi.dawnstudio.app/lessons.json), format `opendefi.lessons/v1`: one entry per lesson with `id`, `url`, `title` (`en` / `zh`), `label`, `checked`, `sources` (`url` + `title`) and, for a trap lesson, `dawnsci` (the function its figures come from; `null` on the others). Generated — never edit it by hand.
 - `lessons.js` — the generator: after any change to a lesson in `index.html`, run `node lessons.js` and commit both files (`node lessons.js --check` only checks). `test.js` and CI are red until you do.
 - `GRILLING.md` — roadmap step 3: the four open questions, facts found, each decision with its state (AUTO / OPEN / SETTLED) and recommended answer. `test.js` checks every decision has a state and that step 4 matches the page ROADMAP.
-- `test.js` — `node test.js` (fetches the shared Dawn Space module and fails unless its MD5 equals the pin in `SHARED_MD5`; `DAWN_SPACE_FILE=<path>` uses a local copy instead). Must pass before any push (CI runs it on every push; push to `main` deploys). `node test.js --live` also checks that the deployed `index.html`, `space.js`, `pool.js`, `traps.js`, `lessons.json` and `GRILLING.md` match the repo by MD5, that `lessons.json` is served as `application/json`, and that every Space bridge resolves on the live sibling site (CI runs that weekly).
+- `test.js` — `node test.js` (fetches the shared Dawn Space module and fails unless its MD5 equals the pin in `SHARED_MD5`; `DAWN_SPACE_FILE=<path>` uses a local copy instead). Must pass before any push (CI runs it on every push; push to `main` deploys). `node test.js --live` also checks that the deployed `index.html`, `space.js`, `pool.js`, `traps.js`, `lessons.json` and `GRILLING.md` match the repo by MD5, that `lessons.json` is served as `application/json`, that the live OpenTeacher app reads this file and deep link, and that every Space bridge resolves on the live sibling site (CI runs that weekly).
 
 ## Rules the tests enforce
 - Every lesson is an `<article class="lesson">` with a truth label (`primary` / `secondary` / `unverified`), a `data-checked` date and https sources.
@@ -46,12 +46,14 @@ Status: lessons.json live — every lesson on this page in one machine-readable 
 ## lessons.json rules (test.js fails if any breaks)
 - One owner: the page. `lessons.json` equals what `lessons.js` makes from `index.html` right now; any drift is red. Everyone else reads the file, nobody keeps a copy.
 - Complete: every lesson on the page is in it, in page order, none extra; each entry passes the same truth-label and source guard as the page.
-- Bridge: OpenTeacher is the intended reader. Its import, and the Space's "I could teach this back" link to it, wait until OpenTeacher agrees a format (GRILLING Q4a); nothing was changed there. A breaking change to a field means a new `format` version.
+- Reader: OpenTeacher's teach-back path (roadmap step 11, repo openteacher, `src/lib/teachback.js`) reads the live file when a learner opens the path and keeps no copy, so a new lesson here appears there with no human step. Contract: GRILLING Q4a. Deep link: `https://openteacher.dawnstudio.app/#path=opendefi&lesson=<id>`, so a lesson `id` is permanent.
+- Contract test on both sides: `test.js` here pins every field OpenTeacher reads; OpenTeacher parses the live file daily with the reader its page uses. Adding a field keeps `v1`; removing, renaming or changing the meaning of one it reads needs a new `format`, agreed with OpenTeacher first.
 
 ## Space rules (test.js fails if any breaks)
 - One source: `space.js` holds no lesson id or heading; rows come from the page's lessons.
 - Private: `space.js` makes no network call and has no analytics hook; its markup carries no `data-cta`.
 - No numbers: the Space types and computes none. Numbers come from code or DawnSci with provenance.
 - No silent loss: a malformed import is refused whole with a reason; entries for a lesson no longer published are kept and counted; blocked storage is detected and the page says so; a stored Space that cannot be read is never overwritten by the next tick.
+- Teach it back: every row links to the same lesson's card on OpenTeacher (`rowLink`, an option of the shared module). The link carries the lesson id only: no tick or note leaves this browser. What the learner does there is their own claim, saved by OpenTeacher in its own storage; the two are not synced until one Dawn account exists.
 - Bridges: DawnSci (`#oracle`, numbers), OpenTeacher and OpenAcademy (teachers), OpenInsurance's Space (the sibling Space).
 - Not yet: one Dawn account (`@dawn-studio/auth`) to sync the Space across devices — named, not built. The Space runs on the one shared Dawn Space module, loaded by URL (never a copy) with its MD5 pinned in `test.js`; if it cannot load, the Space section says so.

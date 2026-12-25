@@ -6,6 +6,8 @@
  *  - Storage key `opendefi-space-v1` (unchanged since step 2, so no learner loses a tick).
  *  - Rows: the page's own <article class="lesson"> elements (id + heading) — this file holds no lesson text.
  *  - No numbers: the Space shows and computes none. Numbers come from code or DawnSci with provenance.
+ *  - Row link: beside "I could teach this back", each row links to the same lesson on OpenTeacher's teach-back path,
+ *    which reads this site's lessons.json live. The id is the page's own; no lesson is named here.
  *  - Bridges: DawnSci (numbers), OpenTeacher and OpenAcademy (teachers), OpenInsurance's Space (the sibling Space).
  * One Dawn account (@dawn-studio/auth) sync is named, not built: until it exists the Space is device-local.
  * test.js pins the shared module's MD5. Exposes window.OpenDeFiSpace and module.exports for tests.
@@ -24,13 +26,17 @@
     file: 'opendefi-space.json',
     href: function (id) { return '#' + id; },
     checkFirst: false,
+    rowLink: {
+      href: function (id) { return 'https://openteacher.dawnstudio.app/#path=opendefi&lesson=' + id; },
+      en: 'Teach it back on OpenTeacher', zh: '到 OpenTeacher 反過來教'
+    },
     bridges: [
       { id: 'dawnsci', url: 'https://dawnsci.dawnstudio.app/#oracle', anchor: 'oracle', product: 'DawnSci',
         en: 'Numbers — the number Oracle: every value with its source, or a refusal. The x·y = k math behind the pool toy lives there (xyk.swap); APY and impermanent loss are not in it yet.',
         zh: '數字——數字 Oracle：每個數值均附來源，否則拒答。pool 玩具的 x·y = k 計算即在其中（xyk.swap）；APY、impermanent loss 尚未收錄。' },
-      { id: 'openteacher', url: 'https://openteacher.dawnstudio.app/', anchor: '', product: 'OpenTeacher',
-        en: 'Teachers — ask to be taught any lesson here deeper, at your own level.',
-        zh: '老師——此處任何一課，均可請它按你的程度再深入教。' },
+      { id: 'openteacher', url: 'https://openteacher.dawnstudio.app/#path=opendefi', anchor: '', product: 'OpenTeacher',
+        en: 'Teachers — every lesson here as a teach-back card: read it, close it, then explain it in your own words.',
+        zh: '老師——此處每一課均為一張反過來教的卡：讀完、合上，再用自己的話講一次。' },
       { id: 'openacademy', url: 'https://openacademy.dawnstudio.app/', anchor: '', product: 'OpenAcademy',
         en: 'The school — every Dawn Space, a real school.',
         zh: '學校——每個 Dawn Space，都是一所真正的學校。' },
