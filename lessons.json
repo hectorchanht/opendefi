@@ -1,0 +1,183 @@
+{
+  "format": "opendefi.lessons/v1",
+  "site": "https://opendefi.dawnstudio.app/",
+  "generated_from": "https://opendefi.dawnstudio.app/index.html",
+  "note": "Generated from the page by lessons.js; the page is the one owner of every field. Education, never advice.",
+  "lessons": [
+    {
+      "id": "xyk",
+      "url": "https://opendefi.dawnstudio.app/#xyk",
+      "title": {
+        "en": "The Uniswap formula: x · y = k",
+        "zh": "Uniswap 公式：x · y = k"
+      },
+      "label": "primary",
+      "checked": "2026-12-06",
+      "sources": [
+        {
+          "url": "https://app.uniswap.org/whitepaper.pdf",
+          "title": "Uniswap v2 Core whitepaper"
+        },
+        {
+          "url": "https://developers.uniswap.org/docs/get-started/concepts/how-uniswap-works",
+          "title": "Uniswap docs — How Uniswap works"
+        }
+      ],
+      "dawnsci": null
+    },
+    {
+      "id": "staking",
+      "url": "https://opendefi.dawnstudio.app/#staking",
+      "title": {
+        "en": "How staking actually works (Ethereum)",
+        "zh": "Staking 實際如何運作（Ethereum）"
+      },
+      "label": "primary",
+      "checked": "2026-12-06",
+      "sources": [
+        {
+          "url": "https://ethereum.org/staking/",
+          "title": "ethereum.org — Staking"
+        },
+        {
+          "url": "https://ethereum.org/developers/docs/consensus-mechanisms/pos/rewards-and-penalties/",
+          "title": "ethereum.org — Rewards and penalties"
+        }
+      ],
+      "dawnsci": null
+    },
+    {
+      "id": "crash-terra-2022",
+      "url": "https://opendefi.dawnstudio.app/#crash-terra-2022",
+      "title": {
+        "en": "The crash, taught: Terra / UST, May 2022",
+        "zh": "Crash 也要教：Terra / UST，2022 年 5 月"
+      },
+      "label": "primary",
+      "checked": "2026-12-06",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/newsroom/press-releases/2023-32",
+          "title": "SEC press release 2023-32 (16 Feb 2023)"
+        },
+        {
+          "url": "https://www.sec.gov/newsroom/press-releases/2024-73",
+          "title": "SEC press release 2024-73 (13 Jun 2024)"
+        }
+      ],
+      "dawnsci": null
+    },
+    {
+      "id": "trap-il",
+      "url": "https://opendefi.dawnstudio.app/#trap-il",
+      "title": {
+        "en": "The first trap: impermanent loss — what a liquidity provider gives up",
+        "zh": "第一個陷阱：impermanent loss（無常損失）——流動性提供者付出的代價"
+      },
+      "label": "primary",
+      "checked": "2026-12-07",
+      "sources": [
+        {
+          "url": "https://developers.uniswap.org/docs/protocols/v2/concepts/understanding-returns",
+          "title": "Uniswap docs — Understanding Returns (v2)"
+        }
+      ],
+      "dawnsci": {
+        "fn": "il.loss",
+        "src": "https://dawnsci.dawnstudio.app/oracle.js"
+      }
+    },
+    {
+      "id": "trap-apy",
+      "url": "https://opendefi.dawnstudio.app/#trap-apy",
+      "title": {
+        "en": "The second trap: fake APY — when the yield is the bait",
+        "zh": "第二個陷阱：假 APY——回報本身就是誘餌"
+      },
+      "label": "primary",
+      "checked": "2026-12-09",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/newsroom/press-releases/2024-134",
+          "title": "SEC press release 2024-134 (17 Sep 2024)"
+        }
+      ],
+      "dawnsci": {
+        "fn": "apy.fromRate",
+        "src": "https://dawnsci.dawnstudio.app/oracle.js"
+      }
+    },
+    {
+      "id": "trap-liq",
+      "url": "https://opendefi.dawnstudio.app/#trap-liq",
+      "title": {
+        "en": "The third trap: leverage liquidation — when a price drop becomes a forced sale",
+        "zh": "第三個陷阱：槓桿清算——價格下跌如何變成強制賣出"
+      },
+      "label": "primary",
+      "checked": "2026-12-09",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1686400/000143774921011871/slbc20210505_1012g.htm",
+          "title": "Salt Blockchain Inc. — Form 10 filed with the SEC (May 2021), Item 1: Digital Asset-Backed Loans"
+        }
+      ],
+      "dawnsci": {
+        "fn": "liq.price",
+        "src": "https://dawnsci.dawnstudio.app/oracle.js"
+      }
+    },
+    {
+      "id": "trap-rug",
+      "url": "https://opendefi.dawnstudio.app/#trap-rug",
+      "title": {
+        "en": "The fourth trap: rug pulls — when the people behind a token pull the pool out from under it",
+        "zh": "第四個陷阱：rug pull——代幣背後的人把 pool 從腳下抽走"
+      },
+      "label": "primary",
+      "checked": "2026-12-09",
+      "sources": [
+        {
+          "url": "https://www.sec.gov/enforcement-litigation/litigation-releases/lr-26223",
+          "title": "SEC Litigation Release 26223 (16 Jan 2025) — SEC v. Eric Zhu, \"Rug Pull\" fraud"
+        },
+        {
+          "url": "https://www.sec.gov/files/litigation/complaints/2025/comp26223.pdf",
+          "title": "SEC complaint, SEC v. Eric Zhu, No. 3:25-cv-00054 (M.D. La.)"
+        }
+      ],
+      "dawnsci": {
+        "fn": "rug.pull",
+        "src": "https://dawnsci.dawnstudio.app/oracle.js"
+      }
+    },
+    {
+      "id": "trap-bridge",
+      "url": "https://opendefi.dawnstudio.app/#trap-bridge",
+      "title": {
+        "en": "The fifth trap: bridge hacks — when the copies outnumber the coins",
+        "zh": "第五個陷阱：跨鏈橋被盜——副本多於真幣"
+      },
+      "label": "primary",
+      "checked": "2026-12-09",
+      "sources": [
+        {
+          "url": "https://ethereum.org/bridges/",
+          "title": "ethereum.org — Introduction to blockchain bridges: \"Solana’s Wormhole bridge, where 120k wETH ($325 million USD) was stolen\""
+        },
+        {
+          "url": "https://ethereum.org/developers/docs/bridges/",
+          "title": "ethereum.org — Bridges (developer docs): \"Lock and mint\""
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/2090011/000121390026102705/ea0304858-10k_21shares.htm",
+          "title": "21Shares Hyperliquid Staking ETF — Form 10-K filed with the SEC (fiscal year to 30 June 2026), risk factors: Wormhole, February 2022, \"a $320 million theft of Ether\""
+        }
+      ],
+      "dawnsci": {
+        "fn": "bridge.drain",
+        "src": "https://dawnsci.dawnstudio.app/oracle.js"
+      }
+    }
+  ]
+}

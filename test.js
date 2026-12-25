@@ -103,9 +103,9 @@ ok(/\$40 billion/.test(L.c2[0]) && /400 億/.test(L.c2[1]) && /\$4\.5 billion/.t
 // --- STATUS stays true ----------------------------------------------------------
 ok(!/No features are live|first release in preparation/i.test(L.k7[0] + L.k13[0]), 'STATUS no longer says nothing is live');
 ok(/x·y = k/.test(L.k7[0]) && /DawnSci/.test(L.k7[0]) && /x·y = k/.test(L.k7[1]) && /DawnSci/.test(L.k7[1]), 'STATUS pill names what is new and live: the pool toy, numbers by DawnSci');
-ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /first trap lesson, impermanent loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[1]) && /second trap lesson, fake APY/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[1]) && /third trap lesson, leverage liquidation/.test(L.k13[0]) && /liq\.price/.test(L.k13[0]) && /第三課陷阱：槓桿清算/.test(L.k13[1]) && /liq\.price/.test(L.k13[1]) && /fourth trap lesson, rug pulls/.test(L.k13[0]) && /rug\.pull/.test(L.k13[0]) && /第四課陷阱：rug pull/.test(L.k13[1]) && /rug\.pull/.test(L.k13[1]) && /fifth trap lesson, bridge hacks/.test(L.k13[0]) && /bridge\.drain/.test(L.k13[0]) && /第五課陷阱：跨鏈橋被盜/.test(L.k13[1]) && /bridge\.drain/.test(L.k13[1]) && /Grilling done/.test(L.k13[0]) && /Next: lessons\.json/.test(L.k13[0]) && /下一步：lessons\.json/.test(L.k13[1]) && !/Not live yet:[^.]*(impermanent loss|APY|liquidation|rug|bridge)/.test(L.k13[0]) && !/尚未上線：[^。]*(APY|liquidation|清算|rug|跨鏈橋)/.test(L.k13[1]), 'STATUS names what is live (pack + Space + pool toy + five traps), grilling done, and what is next (lessons.json)');
-ok(/^Fifth trap lesson live — bridge hacks/.test(L.k7[0]) && /^第五課陷阱已上線——跨鏈橋被盜/.test(L.k7[1]) && /impermanent loss, fake APY, leverage liquidation, rug pulls/.test(L.k7[0]) && /impermanent loss、假 APY、槓桿清算、rug pull/.test(L.k7[1]) && /pool toy/.test(L.k7[0]) && /pool 玩具/.test(L.k7[1]), 'STATUS pill names the fifth trap lesson (and keeps the earlier traps and the pool toy)');
-ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — live/.test(L.k4[0]) && /6\. The second trap lesson, fake APY — live/.test(L.k4[0]) && /7\. The third trap lesson, leverage liquidation — live/.test(L.k4[0]) && /8\. The fourth trap lesson, rug pulls — live/.test(L.k4[0]) && /9\. The fifth trap lesson, bridge hacks — live/.test(L.k4[0]) && /10\. lessons\.json[^.]*— next/.test(L.k4[0]) && /5\. 首課陷阱——已上線.*6\. 第二課陷阱：假 APY——已上線.*7\. 第三課陷阱：槓桿清算[^—]*——已上線.*8\. 第四課陷阱：rug pull——已上線.*9\. 第五課陷阱：跨鏈橋被盜[^—]*——已上線.*10\. lessons\.json——[^—]*——下一步/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, steps 4-9 (pool toy, five traps: impermanent loss, fake APY, leverage liquidation, rug pulls, bridge hacks) live, step 10 (lessons.json) next');
+ok(/seed content pack/i.test(L.k13[0]) && /the Space/.test(L.k13[0]) && /the pool toy/.test(L.k13[0]) && /xyk\.swap/.test(L.k13[0]) && /first trap lesson, impermanent loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[0]) && /il\.loss/.test(L.k13[1]) && /second trap lesson, fake APY/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[0]) && /apy\.fromRate/.test(L.k13[1]) && /third trap lesson, leverage liquidation/.test(L.k13[0]) && /liq\.price/.test(L.k13[0]) && /第三課陷阱：槓桿清算/.test(L.k13[1]) && /liq\.price/.test(L.k13[1]) && /fourth trap lesson, rug pulls/.test(L.k13[0]) && /rug\.pull/.test(L.k13[0]) && /第四課陷阱：rug pull/.test(L.k13[1]) && /rug\.pull/.test(L.k13[1]) && /fifth trap lesson, bridge hacks/.test(L.k13[0]) && /bridge\.drain/.test(L.k13[0]) && /第五課陷阱：跨鏈橋被盜/.test(L.k13[1]) && /bridge\.drain/.test(L.k13[1]) && /Grilling done/.test(L.k13[0]) && /and lessons\.json, every lesson's title/.test(L.k13[0]) && /及 lessons\.json：以本頁生成/.test(L.k13[1]) && /Next: OpenTeacher imports lessons\.json/.test(L.k13[0]) && /下一步：[^。]*OpenTeacher 匯入 lessons\.json/.test(L.k13[1]) && /Not live yet: that import/.test(L.k13[0]) && /尚未上線：上述匯入/.test(L.k13[1]) && !/Not live yet:[^.]*(impermanent loss|APY|liquidation|rug|bridge)/.test(L.k13[0]) && !/尚未上線：[^。]*(APY|liquidation|清算|rug|跨鏈橋)/.test(L.k13[1]), 'STATUS names what is live (pack + Space + pool toy + five traps), lessons.json), grilling done, and what is next (the OpenTeacher import, said to be not live)');
+ok(/^lessons\.json live — /.test(L.k7[0]) && /^lessons\.json 已上線——/.test(L.k7[1]) && /impermanent loss, fake APY, leverage liquidation, rug pulls, bridge hacks/.test(L.k7[0]) && /impermanent loss、假 APY、槓桿清算、rug pull、跨鏈橋被盜/.test(L.k7[1]) && /pool toy/.test(L.k7[0]) && /pool 玩具/.test(L.k7[1]), 'STATUS pill names lessons.json (and keeps the five traps and the pool toy)');
+ok(/2\. The Space[^.]*— live/.test(L.k4[0]) && /3\. Grilling — done/.test(L.k4[0]) && /4\. The interactive pool toy — live/.test(L.k4[0]) && /5\. The first trap lesson — live/.test(L.k4[0]) && /6\. The second trap lesson, fake APY — live/.test(L.k4[0]) && /7\. The third trap lesson, leverage liquidation — live/.test(L.k4[0]) && /8\. The fourth trap lesson, rug pulls — live/.test(L.k4[0]) && /9\. The fifth trap lesson, bridge hacks — live/.test(L.k4[0]) && /10\. lessons\.json — live/.test(L.k4[0]) && /11\. Teach it back[^—]*—.*OpenTeacher.*— next\.$/.test(L.k4[0]) && /5\. 首課陷阱——已上線.*6\. 第二課陷阱：假 APY——已上線.*7\. 第三課陷阱：槓桿清算[^—]*——已上線.*8\. 第四課陷阱：rug pull——已上線.*9\. 第五課陷阱：跨鏈橋被盜[^—]*——已上線.*10\. lessons\.json——已上線.*11\. 學完再教——[^—]*OpenTeacher[^—]*——下一步。$/.test(L.k4[1]), 'ROADMAP: steps 1-2 live, step 3 done, steps 4-9 (pool toy, five traps: impermanent loss, fake APY, leverage liquidation, rug pulls, bridge hacks) live, step 10 (lessons.json) live, step 11 (OpenTeacher import) next');
 
 // --- the grilling record (roadmap step 3) stays honest ---------------------------
 // Fails if: the page says grilling is done but the record is missing, a decision has no state,
@@ -919,14 +919,48 @@ const dsBridge = SP.BRIDGES.find(b => b.id === 'dawnsci') || {};
 knownBug(!(typeof IL === 'function' && (/impermanent loss (are|is) not in it/i.test(dsBridge.en || '') || /impermanent loss 尚未/.test(dsBridge.zh || ''))),
   'space.js: the DawnSci bridge says "impermanent loss is not in it yet" (EN + 繁中), but DawnSci il.loss exists and computes every #trap-il figure');
 
+// --- lessons.json (roadmap step 10): the lessons in one machine-readable file, generated from the page ----------
+// Fails if: the committed file differs from what lessons.js makes from index.html right now, a lesson is missing or
+// extra, an entry would not pass the page's own label / source guard, or a trap lesson names no real DawnSci function.
+// Expected values come from this file's own page parser (lessons(), above), not from the generator.
+const LJ = require('./lessons.js');
+const ljPath = path.join(__dirname, 'lessons.json');
+const ljRaw = fs.existsSync(ljPath) ? fs.readFileSync(ljPath, 'utf8') : '';
+ok(ljRaw === LJ.serialize(LJ.build(html)), 'lessons.json equals what lessons.js makes from the page (stale? run `node lessons.js`)');
+let lj = { lessons: [] }; try { lj = JSON.parse(ljRaw); } catch (e) { ok(false, 'lessons.json parses: ' + e.message); }
+ok(lj.format === 'opendefi.lessons/v1', 'lessons.json names its format');
+ok(lj.lessons.map(l => l.id).join(',') === ls.map(l => l.id).join(','), 'lessons.json: every lesson on the page, in page order, none extra: ' + lj.lessons.map(l => l.id));
+const headKey = l => (/<h3>.*?data-i="([^"]+)"/s.exec(l.body) || [])[1];
+ls.forEach((l, i) => {
+  const e = lj.lessons[i] || { title: {}, sources: [] }, t = L[headKey(l)] || [];
+  ok(e.url === 'https://opendefi.dawnstudio.app/#' + l.id, 'lessons.json ' + l.id + ': url is the lesson\'s own #id');
+  ok(t[0] && e.title.en === t[0] && e.title.zh === t[1], 'lessons.json ' + l.id + ': title EN / 繁中 is the page heading');
+  ok(e.label === l.label && e.checked === l.checked && e.sources.map(s => s.url).join() === l.sources.join(), 'lessons.json ' + l.id + ': label, checked date and sources are the page\'s');
+  const p = lessonProblems({ label: e.label, checked: e.checked, sources: e.sources.map(s => s.url) });
+  ok(!p.length && e.sources.every(s => s.title && !/[<>]|&\w+;/.test(s.title)), 'lessons.json ' + l.id + ': passes the page\'s label / source guard, source titles are plain text: ' + p.join('; '));
+  const fn = e.dawnsci && e.dawnsci.fn.split('.').reduce((o, k) => o && o[k], DS);
+  ok(l.id.startsWith('trap-') ? typeof fn === 'function' && e.dawnsci.src === DAWNSCI_URL : e.dawnsci === null, 'lessons.json ' + l.id + ': a trap names a function DawnSci really exports, other lessons name none');
+});
+ok(['trap-il:il.loss', 'trap-apy:apy.fromRate', 'trap-liq:liq.price', 'trap-rug:rug.pull', 'trap-bridge:bridge.drain'].every(x => lj.lessons.some(l => l.dawnsci && l.id + ':' + l.dawnsci.fn === x)), 'lessons.json: each trap names its own DawnSci function');
+// The drift check bites: a page edit that is not regenerated no longer matches, and a broken page is refused, not half-exported.
+ok(LJ.serialize(LJ.build(html.replace('data-label="primary"', 'data-label="secondary"'))) !== ljRaw, 'lessons.json drift: a changed label on the page is caught');
+['<article class="lesson"', 'const L={'].forEach(cut => { let threw = false; try { LJ.build(html.split(cut).join('<x ')); } catch (e) { threw = true; } ok(threw, 'lessons.js refuses a page without ' + cut); });
+ok(/<link rel="alternate" type="application\/json" href="\/lessons\.json"/.test(html), 'the page head points to lessons.json');
+ok(/opendefi\.lessons\/v1/.test(readme) && /wait until OpenTeacher agrees a format/.test(readme), 'README names lessons.json, its format, and that the OpenTeacher import waits');
+
 // --- live --------------------------------------------------------------------------------
 async function live() {
   const md5 = b => require('crypto').createHash('md5').update(b).digest('hex');
   const get = async u => { for (let i = 0; i < 3; i++) { try { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'v=' + Date.now(), { cache: 'no-store' }); if (r.ok) return Buffer.from(await r.arrayBuffer()); } catch (e) {} } return null; };
-  for (const f of ['index.html', 'space.js', 'pool.js', 'traps.js', 'GRILLING.md']) {
+  for (const f of ['index.html', 'space.js', 'pool.js', 'traps.js', 'lessons.json', 'GRILLING.md']) {
     const body = await get('https://opendefi.dawnstudio.app/' + (f === 'index.html' ? '' : f));
     const local = md5(fs.readFileSync(path.join(__dirname, f)));
     ok(body && md5(body) === local, 'live ' + f + ' md5 ' + (body ? md5(body) : 'unreachable') + ' == repo ' + local);
+  }
+  {
+    const r = await fetch('https://opendefi.dawnstudio.app/lessons.json?v=' + Date.now(), { cache: 'no-store' });
+    const ct = r.headers.get('content-type') || '';
+    ok(r.status === 200 && /^application\/json\b/.test(ct), 'live lessons.json is served as application/json, got ' + r.status + ' ' + ct);
   }
   { const b = await get(SHARED_URL); ok(b && md5(b) === SHARED_MD5, 'live shared Dawn Space md5 ' + (b ? md5(b) : 'unreachable') + ' == pinned ' + SHARED_MD5); }
   for (const b of SP.BRIDGES) {
