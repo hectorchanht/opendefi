@@ -11,7 +11,10 @@ let failed = 0, passed = 0;
 function ok(cond, name) { if (cond) passed++; else { failed++; console.error('FAIL ' + name); } }
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-const readme = fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8');
+// README.md is the Traditional Chinese default, README.en.md the English text beside it (conv-678): every README pin covers both.
+const readme = fs.readFileSync(path.join(__dirname, 'README.en.md'), 'utf8');
+const readmeZh = fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8');
+const inReadmes = (en, zh, ...both) => en.test(readme) && zh.test(readmeZh) && both.every(re => re.test(readme) && re.test(readmeZh));
 
 // --- strings ------------------------------------------------------------------
 const m = /const L=(\{.*?\});function setLang/s.exec(html);
@@ -121,7 +124,9 @@ ok(decisions.filter(d => d[2] === 'OPEN').every(d => new RegExp('\\*\\*' + d[1] 
 ok(/Step 4 = \*\*the interactive pool toy\*\*/.test(grill), 'GRILLING.md step 4 matches ROADMAP step 4 (the pool toy)');
 ok(!/[0-9a-f]{40}|password|api[_-]?key/i.test(grill), 'GRILLING.md carries no secrets');
 const rs = /^Status: (.*)$/m.exec(readme);
-ok(rs && rs[1].trim() === L.k7[0], 'README status matches the page STATUS pill');
+ok(rs && rs[1].trim() === L.k7[0], 'README.en.md status matches the page STATUS pill (EN)');
+const rz = /^狀態：(.*)$/m.exec(readmeZh);
+ok(rz && rz[1].trim() === L.k7[1], 'README.md status matches the page STATUS pill (繁中)');
 
 // --- 繁中 only --------------------------------------------------------------------
 const SIMPLIFIED = /[这们个说时发对会来为后么认证价钱币网络应该实际运动门开关数据则于与过还进东业见学习协议资产风险贷币]/;
@@ -356,7 +361,7 @@ const ladderEn = TR.fill(L.i3[0], DS, tcfg, 'en').text;
   ok(/本課數字無法載入/.test(warns['trap-il-warn'].textContent), 'mount without DawnSci in 繁中: warning in 繁中');
 }
 ok(html.indexOf('src="/pool.js"') < html.indexOf('src="/traps.js"') && html.indexOf('src="/traps.js"') < html.indexOf('const L=') && /OpenDeFiTraps\.mount\(el,l,window\.DawnSciOracle,document\)/.test(html) && /The lesson figures could not load/.test(html), 'page loads traps.js after DawnSci, fills the lesson on every language switch, and says so if traps.js is missing');
-ok(/impermanent loss/.test(readme) && /traps\.js/.test(readme), 'README documents traps.js and the impermanent-loss lesson');
+ok(inReadmes(/impermanent loss/, /無常損失/, /traps\.js/), 'README documents traps.js and the impermanent-loss lesson');
 
 // --- the second trap lesson (roadmap step 6): fake APY, every figure from DawnSci apy.fromRate ----------
 // Fails if: a figure is typed into the lesson, traps.js keeps its own compounding formula, a figure is not what
@@ -423,7 +428,7 @@ ok(TR.fillApy('{hodl}', DS, acfg, 'en').text === '{hodl}', 'fillApy: an unknown 
   ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-apy-warn'] && kids.find(e => e.dataset.i === 'a2').textContent.includes('1,095%'), 'mount #trap-apy with DawnSci: figures filled, warning cleared');
 }
 ok(TR.LESSONS.join() === 'trap-il,trap-apy,trap-liq,trap-rug,trap-bridge' && /\['trap-il','trap-apy','trap-liq','trap-rug','trap-bridge'\]\.forEach/.test(html), 'page mounts every trap lesson traps.js knows (trap-il, trap-apy, trap-liq, trap-rug, trap-bridge)');
-ok(/fake-APY lesson/.test(readme) && /apy\.fromRate/.test(readme) && /2024-134/.test(readme), 'README documents the fake-APY lesson and its source');
+ok(inReadmes(/fake-APY lesson/, /假 APY 課/, /apy\.fromRate/, /2024-134/), 'README documents the fake-APY lesson and its source');
 
 // --- the third trap lesson (roadmap step 7): leverage liquidation, every figure from DawnSci liq.price ----------
 // Fails if: a figure is typed into the lesson, traps.js keeps its own liquidation formula, a figure is not what
@@ -491,7 +496,7 @@ ok(TR.fillLiq('{hodl}', DS, lcfg, 'en').text === '{hodl}', 'fillLiq: an unknown 
   kids.forEach((e, j) => { e.textContent = L[liqKeys[j]][0]; });
   ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-liq-warn'] && kids.find(e => e.dataset.i === 'v2').textContent.includes('8,400'), 'mount #trap-liq with DawnSci: figures filled, warning cleared');
 }
-ok(/leverage-liquidation lesson/.test(readme) && /liq\.price/.test(readme) && /Salt/.test(readme), 'README documents the leverage-liquidation lesson and its source');
+ok(inReadmes(/leverage-liquidation lesson/, /槓桿清算課/, /liq\.price/, /Salt/), 'README documents the leverage-liquidation lesson and its source');
 
 // --- the fourth trap lesson (roadmap step 8): rug pulls, every figure from DawnSci rug.pull ----------
 // Fails if: a figure is typed into the lesson, traps.js keeps its own pool / rug formula, a figure is not what
@@ -564,7 +569,7 @@ ok(TR.fillRug('{hodl}', DS, rcfg, 'en').text === '{hodl}', 'fillRug: an unknown 
   kids.forEach((e, j) => { e.textContent = L[rugKeys[j]][0]; });
   ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-rug-warn'] && kids.find(e => e.dataset.i === 'u3').textContent.includes('19 BNB'), 'mount #trap-rug with DawnSci: figures filled, warning cleared');
 }
-ok(/rug-pull lesson/.test(readme) && /rug\.pull/.test(readme) && /Zhu/.test(readme), 'README documents the rug-pull lesson and its source');
+ok(inReadmes(/rug-pull lesson/, /rug pull 課/, /rug\.pull/, /Zhu/), 'README documents the rug-pull lesson and its source');
 
 // --- the fifth trap lesson (roadmap step 9): bridge hacks, every figure from DawnSci bridge.drain ----------
 // Fails if: a figure is typed into the lesson, traps.js keeps its own backing formula, a figure is not what
@@ -640,7 +645,7 @@ ok(TR.fillBridge('{hodl}', DS, bcfg, 'en').text === '{hodl}', 'fillBridge: an un
   kids.forEach((e, j) => { e.textContent = L[brKeys[j]][0]; });
   ok(TR.mount(art, 'en', DS, doc) === null && !warns['trap-bridge-warn'] && kids.find(e => e.dataset.i === 'w3').textContent.includes('480,000 wETH'), 'mount #trap-bridge with DawnSci: figures filled, warning cleared');
 }
-ok(/bridge-hack lesson/.test(readme) && /bridge\.drain/.test(readme) && /Wormhole/.test(readme), 'README documents the bridge-hack lesson and its source');
+ok(inReadmes(/bridge-hack lesson/, /跨鏈橋被盜課/, /bridge\.drain/, /Wormhole/), 'README documents the bridge-hack lesson and its source');
 
 const pageJs = (/<script>(const L=[\s\S]*?)<\/script>/.exec(html) || [])[1] || '';
 ok(!!pageJs, 'page inline script found');
@@ -749,7 +754,7 @@ function runLessons(href, sizes) {
   p.sb.location.hash = '#%E0%A4%A'; let threw = null; try { p.listeners.hashchange(); } catch (e) { threw = e; }
   ok(!threw, 'lesson preview: a malformed #hash does not throw');
 }
-ok(/Read the whole lesson/.test(readme) && /design-lint T17/.test(readme), 'README documents the lesson preview clamp (design-lint T17)');
+ok(inReadmes(/Read the whole lesson/, /閱讀全課/, /design-lint T17/), 'README documents the lesson preview clamp (design-lint T17)');
 
 // (b) space.js when the shared module did not load: says so where the Space would be.
 // Fails if: the fallback throws, stays silent, or still exposes a half-built OpenDeFiSpace.
@@ -957,7 +962,7 @@ ok(consumerNeeds(lj), 'lessons.json keeps every field OpenTeacher reads (contrac
 ok(LJ.serialize(LJ.build(html.replace('data-label="primary"', 'data-label="secondary"'))) !== ljRaw, 'lessons.json drift: a changed label on the page is caught');
 ['<article class="lesson"', 'const L={'].forEach(cut => { let threw = false; try { LJ.build(html.split(cut).join('<x ')); } catch (e) { threw = true; } ok(threw, 'lessons.js refuses a page without ' + cut); });
 ok(/<link rel="alternate" type="application\/json" href="\/lessons\.json"/.test(html), 'the page head points to lessons.json');
-ok(/opendefi\.lessons\/v1/.test(readme) && readme.includes(TEACH_PATH + '&lesson=<id>'), 'README names lessons.json, its format, and the OpenTeacher deep link');
+ok([readme, readmeZh].every(r => /opendefi\.lessons\/v1/.test(r) && r.includes(TEACH_PATH + '&lesson=<id>')), 'README names lessons.json, its format, and the OpenTeacher deep link');
 
 // --- live --------------------------------------------------------------------------------
 async function live() {
