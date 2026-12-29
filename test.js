@@ -76,6 +76,7 @@ function loadDawnSci() {
     'fetch(process.argv[1],{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer()}).then(b=>process.stdout.write(Buffer.from(b))).catch(e=>{console.error(e.message);process.exit(1)})',
     (process.env.DAWNSCI_URL || DAWNSCI_URL) + '?v=' + Date.now()]);
   const md5 = require('crypto').createHash('md5').update(src).digest('hex');
+  loadDawnSci.src = src.toString('utf8');
   ok(md5 === DAWNSCI_MD5, 'DawnSci oracle.js md5 ' + md5 + ' == pinned ' + DAWNSCI_MD5);
   const m = { exports: {} };
   new Function('module', 'window', src.toString('utf8'))(m, undefined);
@@ -151,6 +152,7 @@ function loadShared() {
     'fetch(process.argv[1],{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer()}).then(b=>process.stdout.write(Buffer.from(b))).catch(e=>{console.error(e.message);process.exit(1)})',
     (process.env.DAWN_SPACE_URL || SHARED_URL) + '?v=' + Date.now()]);
   const md5 = require('crypto').createHash('md5').update(src).digest('hex');
+  loadShared.src = src.toString('utf8');
   ok(md5 === SHARED_MD5, 'shared Dawn Space md5 ' + md5 + ' == pinned ' + SHARED_MD5);
   const m = { exports: {} };
   new Function('module', 'window', src.toString('utf8'))(m, undefined);
@@ -774,28 +776,31 @@ ok(inReadmes(/Read the whole lesson/, /閱讀全課/, /design-lint T17/), 'READM
 // or Do Not Track / the opt-out flag stops being honoured.
 const daJs = (/<script>\s*(\/\* Dawn Game Analytics[\s\S]*?)<\/script>/.exec(html) || [])[1] || '';
 ok(!!daJs, 'analytics script found');
-function runDA({ dnt = '', off = false } = {}) {
-  const sent = [], winL = {}, docL = {};
+function runDA({ dnt = '', off = false, beacon = 'ok', fetchFails = false, seed = {}, width = 1280, noCrypto = false, blockStorage = false } = {}) {
+  const sent = [], winL = {}, docL = {}, timers = [];
+  let ids = 0;
   const store = {}; if (off) store['dawn-analytics-off'] = '1';
   store['opendefi-space-v1'] = JSON.stringify({ v: 1, progress: { xyk: { done: true, note: 'MY-SECRET-NOTE' } } });
+  Object.assign(store, seed);
   class Blob { constructor(parts) { this.s = parts.join(''); } }
   const sb = {
     URL, Blob, JSON, Date, Math, Object, String, parseInt,
-    crypto: { randomUUID: () => '00000000-0000-4000-8000-000000000000' },
-    setInterval: () => 1, clearInterval() {},
-    navigator: { doNotTrack: dnt, sendBeacon: (u, b) => { sent.push({ u, body: JSON.parse(b.s) }); return true; } },
-    fetch: (u, o) => { sent.push({ u, body: JSON.parse(o.body) }); return Promise.resolve(); },
-    location: { pathname: '/', host: 'opendefi.dawnstudio.app', href: 'https://opendefi.dawnstudio.app/' },
+    crypto: noCrypto ? undefined : { randomUUID: () => '00000000-0000-4000-8000-' + String(ids++).padStart(12, '0') },
+    setInterval: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearInterval: i => { if (timers[i - 1]) timers[i - 1].cleared = true; },
+    navigator: { doNotTrack: dnt, sendBeacon: beacon === 'none' ? undefined : (u, b) => { if (beacon === 'throw') throw new Error('blocked'); if (beacon === 'refuse') return false; sent.push({ u, via: 'beacon', body: JSON.parse(b.s) }); return true; } },
+    fetch: (u, o) => { if (fetchFails) throw new Error('blocked'); sent.push({ u, via: 'fetch', o, body: JSON.parse(o.body) }); return Promise.resolve(); },
+    location: { pathname: '/', host: 'opendefi.dawnstudio.app', origin: 'https://opendefi.dawnstudio.app', href: 'https://opendefi.dawnstudio.app/' },
     document: { documentElement: { lang: 'en' }, visibilityState: 'visible', addEventListener: (t, f) => { docL[t] = f; } },
     addEventListener: (t, f) => { winL[t] = f; },
-    innerWidth: 1280,
+    innerWidth: width,
     localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
   };
+  if (blockStorage) Object.defineProperty(sb, 'localStorage', { get() { throw new Error('SecurityError'); } });
   sb.window = sb;
   vm.runInNewContext(daJs, sb);
   const node = (attrs, parent, closestA) => ({ getAttribute: k => attrs[k] || null, parentNode: parent, closest: () => closestA || null });
   const click = target => docL.click && docL.click({ target });
-  return { sb, sent, winL, docL, click, node, store };
+  return { sb, sent, winL, docL, click, node, store, timers };
 }
 {
   const d = runDA();
@@ -963,6 +968,238 @@ ok(LJ.serialize(LJ.build(html.replace('data-label="primary"', 'data-label="secon
 ['<article class="lesson"', 'const L={'].forEach(cut => { let threw = false; try { LJ.build(html.split(cut).join('<x ')); } catch (e) { threw = true; } ok(threw, 'lessons.js refuses a page without ' + cut); });
 ok(/<link rel="alternate" type="application\/json" href="\/lessons\.json"/.test(html), 'the page head points to lessons.json');
 ok([readme, readmeZh].every(r => /opendefi\.lessons\/v1/.test(r) && r.includes(TEACH_PATH + '&lesson=<id>')), 'README names lessons.json, its format, and the OpenTeacher deep link');
+// --- coverage burn 2026-12-14: analytics v1.3.0 client error capture + the 404 page ----------------------
+// Fails if: an uncaught error or rejection stops becoming exactly one `error` event, a Space note / e-mail / long number /
+// URL token in an error message reaches PostHog, a source path keeps its query or fragment, the 5-per-page cap or the
+// same-error-once rule breaks, a failed resource load counts as a JS error, Do Not Track still installs the listeners,
+// the module assigns window.onerror (clobbering the page's own), or the 404 page loses its noindex / way home / 繁中 line.
+{
+  const errEvs = d => d.sent.flatMap(s => s.body.batch).filter(e => e.event === 'error');
+  // One uncaught error → one event, sent at once (no flush call: the page may be about to die).
+  {
+    const d = runDA();
+    ok(typeof d.winL.error === 'function' && typeof d.winL.unhandledrejection === 'function', 'analytics errors: the page init (no errors:false) installs the error + unhandledrejection listeners');
+    ok(d.sb.onerror === undefined && d.sb.onunhandledrejection === undefined, 'analytics errors: listeners are added, window.onerror is never assigned (a page handler keeps working)');
+    d.winL.error({ message: 'Uncaught SyntaxError: Unexpected token \'M\', "MY-SECRET-NOTE" is not valid JSON', filename: 'https://opendefi.dawnstudio.app/space.js?v=123#xyk', lineno: 12, colno: 3, error: null });
+    const e = errEvs(d);
+    ok(e.length === 1, 'analytics errors: one uncaught error → one `error` event, flushed immediately (got ' + e.length + ')');
+    const p = (e[0] || {}).properties || {};
+    ok(p.error_kind === 'error' && p.line === 12 && p.col === 3 && p.page_path === '/', 'analytics errors: carries error_kind, line, col and page path');
+    ok(p.source === '/space.js', 'analytics errors: a same-origin source is its path only — no query, no fragment (got ' + p.source + ')');
+    ok(typeof p.message === 'string' && !/MY-SECRET-NOTE|^Uncaught/.test(p.message) && p.message.includes('SyntaxError'), 'analytics errors: a Space note quoted in a JSON.parse message never leaves the page; the "Uncaught" prefix goes (got ' + p.message + ')');
+    const allowedErr = ['game', 'product_type', 'game_version', 'lang', 'session_id', 'is_returning', 'platform', '$lib', '$lib_version', '$ip', '$geoip_disable', '$process_person_profile',
+      'error_kind', 'message', 'source', 'line', 'col', 'page_path'];
+    ok(e.every(x => Object.keys(x.properties).every(k => allowedErr.includes(k))) && !('stack' in p), 'analytics errors: only the declared error properties, no stack');
+    ok(p.$ip === '0.0.0.0' && p.$geoip_disable === true && p.$process_person_profile === false, 'analytics errors: error events keep the no-IP / no-profile guardrails');
+    d.winL.error({ message: 'Uncaught SyntaxError: Unexpected token \'M\', "MY-SECRET-NOTE" is not valid JSON', filename: 'https://opendefi.dawnstudio.app/space.js?v=999', lineno: 12, colno: 3, error: null });
+    ok(errEvs(d).length === 1, 'analytics errors: the same error again (only the query differs) is not sent twice');
+  }
+  // Scrub: e-mail, long numbers, URL tokens; length cap; cross-origin source keeps origin + path only.
+  {
+    const d = runDA();
+    d.winL.error({ message: 'Error: save failed for bob.lee@example.com order 1234567 at https://api.example.com/v1/x?token=abc123#frag', filename: 'https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js?k=SECRETKEY#h', lineno: 1, colno: 1, error: null });
+    const p = (errEvs(d)[0] || {}).properties || {};
+    ok(!/bob\.lee|example\.com order|1234567|token=|abc123|frag/.test(p.message || 'x') && /\[email\]/.test(p.message) && /https:\/\/api\.example\.com\/v1\/x/.test(p.message),
+      'analytics errors: e-mail, 5+ digit numbers and URL queries are stripped from the message, the URL path kept (got ' + p.message + ')');
+    ok(p.source === 'https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js', 'analytics errors: a cross-origin source is origin + path, never its query or fragment (got ' + p.source + ')');
+    d.winL.error({ message: 'RangeError: ' + 'x'.repeat(500), filename: '', lineno: 2, colno: 0, error: null });
+    ok((errEvs(d)[1] || { properties: { message: 'y'.repeat(999) } }).properties.message.length <= 200, 'analytics errors: the message is capped at 200 characters');
+  }
+  // Not a JS error: a failed <img>/<script> load dispatches a bare Event with no message.
+  {
+    const d = runDA();
+    d.winL.error({ type: 'error', target: {} });
+    d.winL.error({ message: '', filename: 'https://opendefi.dawnstudio.app/og.png' });
+    d.winL.error(null);
+    ok(errEvs(d).length === 0, 'analytics errors: a bare Event (failed resource load) or an empty message is not a client error');
+  }
+  // At most 5 per page load.
+  {
+    const d = runDA();
+    for (let i = 0; i < 8; i++) d.winL.error({ message: 'TypeError: boom ' + 'abcdefgh'[i], filename: 'https://opendefi.dawnstudio.app/traps.js', lineno: i + 1, colno: 1, error: null });
+    ok(errEvs(d).length === 5, 'analytics errors: 8 distinct errors → at most 5 events per page load (got ' + errEvs(d).length + ')');
+  }
+  // Unhandled rejections: an Error reason, a non-error reason, a reason that throws when read.
+  {
+    const d = runDA();
+    d.winL.unhandledrejection({ reason: new TypeError('DS.xyk.swap is not a function') });
+    d.winL.unhandledrejection({ reason: 42 });
+    let threw = false;
+    try { d.winL.unhandledrejection({ reason: { name: 'Error', get message() { throw new Error('nope'); } } }); } catch (x) { threw = true; }
+    const ms = errEvs(d).map(x => x.properties);
+    ok(!threw && ms.every(x => x.error_kind === 'rejection' && x.source === '' && x.line === 0), 'analytics errors: rejections are kind "rejection", no source, and a hostile reason never throws into the page');
+    ok(ms.length === 3 && ms[0].message === 'TypeError: DS.xyk.swap is not a function' && ms[1].message === 'non-error rejection' && ms[2].message === 'unreadable rejection',
+      'analytics errors: Error reason → "Name: message"; other reasons → "non-error rejection"; unreadable → "unreadable rejection" (got ' + JSON.stringify(ms.map(x => x.message)) + ')');
+  }
+  // Do Not Track and the opt-out flag: no listener at all, so no error is ever even scrubbed.
+  {
+    const a = runDA({ dnt: '1' }), b = runDA({ off: true });
+    ok(!a.winL.error && !a.winL.unhandledrejection && !b.winL.error && !b.winL.unhandledrejection, 'analytics errors: Do Not Track / opt-out flag → the error listeners are never installed');
+    const c = runDA(); c.sb.DA.setOptOut(true); const n = c.sent.length;
+    c.winL.error({ message: 'TypeError: late', filename: '', lineno: 1, colno: 1, error: null });
+    ok(c.sent.length === n, 'analytics errors: after setOptOut(true) an error sends nothing');
+  }
+  // Reported, not fixed (coverage burn is test-only; the module is the fleet-shared Dawn Analytics block, owned by dawn-studio).
+  // The scrub pairs quotes left to right, so an apostrophe earlier in the message ("Can't") swallows the opening quote of
+  // the user's snippet and leaves the snippet itself in the message — against the header's "quoted text ... stripped".
+  {
+    const d = runDA();
+    d.winL.error({ message: "Error: Can't save note 'MY-SECRET-NOTE'", filename: '', lineno: 1, colno: 1, error: null });
+    const msg = ((errEvs(d)[0] || {}).properties || {}).message || '';
+    knownBug(!/MY-SECRET-NOTE/.test(msg), 'analytics scrub: an apostrophe before a quoted snippet ("Can\'t save note \'X\'") leaks the snippet to PostHog (sent: ' + msg + ')');
+  }
+}
+// The 404 page (Dawn 404 v1 stub): unknown paths answer 404 with a way home, in both languages, and are not indexed.
+{
+  const p404 = fs.readFileSync(path.join(__dirname, '404.html'), 'utf8');
+  ok(/<meta name="robots" content="noindex">/.test(p404), '404: noindex (a dead URL never lands in search results)');
+  ok(/<a href="\/">/.test(p404) && /<title>[^<]*OpenDeFi<\/title>/.test(p404), '404: names OpenDeFi and links home (/)');
+  ok(/找不到這一頁/.test(p404) && /返回 OpenDeFi/.test(p404) && !SIMPLIFIED.test(p404), '404: says it in 繁中 too, no Simplified characters');
+  ok(/<script src="https:\/\/dawnstudio\.app\/lib\/dawn-404\/v1\/dawn-404\.js" data-product="opendefi"/.test(p404), '404: loads the shared Dawn 404 module as product opendefi');
+  ok(!/posthog|phc_/i.test(p404), '404: carries no analytics key of its own (the shared module owns that)');
+}
+
+// --- coverage burn 2026-12-21: the browser boot, ungraded answers, HTML escaping, analytics delivery, resize ------------
+// Fails if: a script stops exposing its window global (every test above loads the modules through module.exports, so a page
+// where nothing mounts would still be green), a lesson is left with a raw {token} or a warning after a real boot, a figure
+// DawnSci did not grade A reaches the screen, DawnSci's refusal text is written as live HTML, analytics is lost or throws when
+// sendBeacon / storage / crypto is missing, a caller can smuggle a $ property, or a resize leaves a lesson cut off.
+// One fake article per trap lesson, built from the page's own markup and strings.
+function trapArticle(l, i, registry) {
+  const tag = (new RegExp('<article[^>]*id="' + l.id + '"[^>]*>').exec(html) || [''])[0];
+  const nodes = [...l.body.matchAll(/data-i="([^"]+)"/g)].map(x => ({ dataset: { i: x[1] }, textContent: L[x[1]][i] }));
+  return { id: l.id, nodes, getAttribute: k => (new RegExp(' ' + k + '="([^"]*)"').exec(tag) || [])[1] || null,
+    querySelectorAll: s => (s === '[data-i]' ? nodes : []), text: () => nodes.map(e => e.textContent).join('\n'),
+    appendChild(w) { registry[w.id] = w; w.parentNode = { removeChild: x => { delete registry[x.id]; } }; } };
+}
+const newEl = () => ({ setAttribute() {}, textContent: '' });
+const trapLs = ls.filter(l => TR.LESSONS.includes(l.id));
+// (a) Boot: every script in the page's own order, as a browser runs it — `window` only, no `module`.
+{
+  const SRC = { 'https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js': loadShared.src, [DAWNSCI_URL]: loadDawnSci.src, '/space.js': spSrc, '/pool.js': plSrc,
+    '/traps.js': fs.readFileSync(path.join(__dirname, 'traps.js'), 'utf8') };
+  const order = [...html.matchAll(/<script src="([^"]+)"/g)].map(x => x[1]);
+  ok(order.length === 5 && order.every(u => SRC[u]), 'boot: the page loads exactly the five known scripts: ' + order);
+  const byId = { 'b-en': { setAttribute() {} }, 'b-zh': { setAttribute() {} }, sp: { id: 'sp' } };
+  const arts = trapLs.map(l => (byId[l.id] = trapArticle(l, 0, byId)));
+  const sub = {};
+  ['#pool-outv', '#pool-read', '#pool-fig'].forEach(k => { sub[k] = {}; });
+  sub['#pool-out'] = { value: String(cfg.out), addEventListener() {} }; sub['#pool-fee'] = { checked: false, addEventListener() {} };
+  byId['pool-toy'] = { dataset: { x: String(cfg.x), y: String(cfg.y), out: String(cfg.out), max: String(cfg.max), step: String(cfg.step) }, innerHTML: '',
+    querySelector(q) { return this.innerHTML ? sub[q] || null : null; } };
+  const sb = { URL, URLSearchParams, setTimeout, clearTimeout, location: { href: 'https://opendefi.dawnstudio.app/', search: '', hash: '' }, history: { replaceState() {} },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    document: { documentElement: {}, getElementById: id => byId[id] || null, createElement: newEl,
+      querySelectorAll: s => (s === '[data-i]' ? arts.flatMap(a => a.nodes) : []) } };
+  sb.window = sb;
+  const spaceMounts = [];
+  let threw = null;
+  try {
+    const ctx = vm.createContext(sb);
+    order.forEach(u => vm.runInContext(SRC[u], ctx, { filename: u }));
+    if (sb.OpenDeFiSpace) sb.OpenDeFiSpace.mount = (...a) => spaceMounts.push(a);
+    vm.runInContext(pageJs, ctx);
+  } catch (e) { threw = e; }
+  ok(!threw, 'boot: the five scripts and the page script run in page order without throwing' + (threw ? ': ' + threw.message : ''));
+  ok(['DawnSpace', 'DawnSciOracle', 'OpenDeFiSpace', 'OpenDeFiPool', 'OpenDeFiTraps'].every(g => sb[g]), 'boot: every global the page reads is on window');
+  ok(spaceMounts.length === 1 && spaceMounts[0][0] === byId.sp, 'boot: the Space is mounted into #sp');
+  ok(String(sub['#pool-read'].innerHTML).includes(fmt(W1.pay)), 'boot: the pool toy shows the worked example (' + fmt(W1.pay) + ')');
+  ok(arts.length === 5, 'boot: five trap lessons on the page');
+  const check = when => arts.forEach(a => ok(!/[{}]|—\s*%|NaN|undefined/.test(a.text()) && !byId[a.id + '-warn'], 'boot: ' + a.id + ' filled by the real DawnSci, no raw token, no warning (' + when + ')'));
+  check('EN');
+  if (byId['b-zh'].onclick) byId['b-zh'].onclick();
+  check('繁中');
+}
+// (b) An answer DawnSci did not grade A is never shown, for all five lessons, even when it carries plausible figures.
+{
+  const lie = why => new Proxy({ grade: 'B', why }, { get: (t, k) => (k in t ? t[k] : 777.77) });
+  const oracle = ans => ({ il: { loss: ans }, apy: { fromRate: ans }, liq: { price: ans }, rug: { pull: ans }, bridge: { drain: ans } });
+  trapLs.forEach(l => {
+    const run = (ans, i) => { const reg = {}; const a = trapArticle(l, i, reg); const pr = TR.mount(a, ['en', 'zh'][i], oracle(ans), { getElementById: id => reg[id] || null, createElement: newEl }); return { a, pr, warn: (reg[l.id + '-warn'] || {}).textContent }; };
+    const why = run(() => lie({ en: 'only-en' }), 1);
+    ok(!/777|77,7/.test(why.a.text()) && why.a.text().includes('—') && !/[{}]/.test(why.a.text()), l.id + ': a grade-B answer shows "—", never its figure');
+    ok(why.warn === TR.MSG.zh.refused + 'only-en', l.id + ': a refusal with only an EN reason still shows that reason in 繁中 (got ' + why.warn + ')');
+    [['no answer', () => null], ['grade B, no reason', () => lie(undefined)]].forEach(([name, ans]) => {
+      const r = run(ans, 0);
+      ok(r.pr === 'down' && r.warn === TR.MSG.en.down && !/777|77,7/.test(r.a.text()), l.id + ': ' + name + ' → the "could not load" warning, no figure, no "undefined"');
+    });
+  });
+}
+// (c) The pool toy writes innerHTML: DawnSci's refusal text must land as text, not markup.
+{
+  const evil = '<img src=x onerror="alert(1)"> & more';
+  const h = PL.readoutsHTML('en', { grade: 'R', why: { en: evil } });
+  ok(!/<img/.test(h) && h.includes('&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; more'), 'pool: refusal text from DawnSci is HTML-escaped');
+  ok(['en', 'zh'].every(lg => [{ grade: 'R' }, { grade: 'R', why: {} }].every(r => !/undefined|null/.test(PL.readoutsHTML(lg, r)))), 'pool: a refusal with no reason shows no "undefined"');
+}
+// (d) Analytics delivery and identity.
+{
+  const evs = d => d.sent.flatMap(s => s.body.batch);
+  ['none', 'refuse', 'throw'].forEach(beacon => {
+    const d = runDA({ beacon }); d.sb.DA.flush();
+    ok(d.sent.length === 1 && d.sent[0].via === 'fetch' && d.sent[0].o.keepalive === true && d.sent[0].o.method === 'POST' && evs(d).some(e => e.event === 'pageview'), 'analytics delivery: sendBeacon ' + beacon + ' → the same batch goes once by keepalive fetch');
+  });
+  { let threw = null; try { const d = runDA({ beacon: 'throw', fetchFails: true }); d.sb.DA.flush(); d.winL.pagehide(); } catch (e) { threw = e; }
+    ok(!threw, 'analytics delivery: beacon and fetch both blocked → the page never sees an exception'); }
+  { const d = runDA(); const q = d.sb.DA._state.queue.length;
+    for (let i = q; i < 9; i++) d.sb.DA.track('t', {});
+    ok(d.sent.length === 0, 'analytics delivery: 9 events wait in the queue');
+    d.sb.DA.track('t', {});
+    ok(d.sent.length === 1 && evs(d).length === 10 && d.sb.DA._state.queue.length === 0, 'analytics delivery: the 10th event flushes one batch of 10');
+    d.sb.DA.track('t', {}); d.timers[0].f();
+    ok(d.timers.length === 1 && d.timers[0].ms === 5000 && d.sent.length === 2, 'analytics delivery: the 5 s timer flushes what is queued');
+    d.timers[0].f(); ok(d.sent.length === 2, 'analytics delivery: an empty queue sends nothing');
+    d.sb.DA.track('t', {}); d.docL.visibilitychange(); ok(d.sent.length === 2, 'analytics delivery: visibilitychange while visible sends nothing');
+    d.sb.document.visibilityState = 'hidden'; d.docL.visibilitychange(); ok(d.sent.length === 3, 'analytics delivery: hiding the tab flushes'); }
+  { let d = null, threw = null; try { d = runDA({ blockStorage: true }); d.sb.DA.flush(); d.sb.DA.resetId(); d.sb.DA.setOptOut(true); } catch (e) { threw = e; }
+    ok(!threw && evs(d).length > 0 && evs(d).every(e => e.distinct_id && !e.properties.is_returning), 'analytics: blocked localStorage → works for this page, a new visitor each time, never throws'); }
+  { const d = runDA({ noCrypto: true }); d.sb.DA.flush();
+    ok(evs(d).every(e => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(e.distinct_id)), 'analytics: no crypto.randomUUID → the fallback ID is a valid v4 UUID'); }
+  { const d = runDA(); d.sb.DA.track('t', { $ip: '1.2.3.4', $set: { email: 'x' }, $process_person_profile: true, fine: 1 }); d.sb.DA.flush();
+    const p = evs(d).find(e => e.event === 't').properties;
+    ok(p.$ip === '0.0.0.0' && !('$set' in p) && p.$process_person_profile === false && p.fine === 1, 'analytics guardrail: caller $-properties are dropped, plain ones kept'); }
+  { const d = runDA({ seed: { 'dawn-anon-id': 'old-id', 'dawn-last-visit': String(Date.now() - 3.5 * 86400000) } });
+    d.sb.DA.flush();
+    const rv = evs(d).find(e => e.event === 'return_visit');
+    ok(rv && rv.properties.days_since_last === 3 && rv.properties.is_returning === true && evs(d).every(e => e.distinct_id === 'old-id'), 'analytics: a return after 3.5 days keeps the ID and reports 3 whole days');
+    d.sb.DA.track('before', {}); const id = d.sb.DA.resetId(); d.sb.DA.track('after', {}); d.sb.DA.flush();
+    const by = n => evs(d).find(e => e.event === n);
+    ok(id && id !== 'old-id' && d.store['dawn-anon-id'] === id && by('before').distinct_id === 'old-id' && by('after').distinct_id === id, 'analytics resetId: queued events leave under the old ID, later ones under the new stored ID');
+    ok(by('after').properties.is_returning === false && by('after').properties.session_id !== by('before').properties.session_id, 'analytics resetId: a new person — not returning, new session'); }
+  { const d = runDA({ dnt: '1', seed: { 'dawn-anon-id': 'old-id' } });
+    ok(d.sb.DA.resetId() === '' && !('dawn-anon-id' in d.store) && d.sent.length === 0, 'analytics resetId under Do Not Track: forgets the ID, makes none, sends nothing'); }
+  { const d = runDA(); d.sb.DA.setOptOut(true);
+    ok(evs(d).at(-1).event === 'analytics_optout' && d.timers[0].cleared, 'analytics opt-out: analytics_optout is the last event, the timer stops');
+    d.winL.pagehide(); ok(!evs(d).some(e => e.event === 'session_end'), 'analytics opt-out: no session_end afterwards');
+    d.sb.DA.setOptOut(false); ok(!('dawn-analytics-off' in d.store), 'analytics opt-in again: the opt-out flag is cleared for the next visit'); }
+  [[0, 'mobile'], [640, 'mobile'], [641, 'tablet'], [1024, 'tablet'], [1025, 'desktop']].forEach(([width, want]) => { const d = runDA({ width }); d.sb.DA.flush();
+    ok(evs(d)[0].properties.platform === want, 'analytics: width ' + width + ' → ' + want); });
+  [[30, '<60'], [90, '60-300'], [600, '300-900'], [2000, '>900']].forEach(([sec, want]) => { const d = runDA(); d.sb.DA._state.startedAt = Date.now() - sec * 1000; d.winL.pagehide();
+    const e = evs(d).find(x => x.event === 'session_end'); ok(e && e.properties.duration_bucket === want, 'analytics: a ' + sec + ' s session → duration bucket ' + want); });
+  { const d = runDA(); const doc = d.sb.document;
+    d.click(d.node({}, d.node({ 'data-cta': 'inner' }, d.node({ 'data-cta': 'outer' }, doc))));
+    d.click(d.node({}, doc, { href: 'mailto:a@b.co' })); d.click(d.node({}, doc, { href: 'http://[bad' })); d.sb.DA.flush();
+    const c = evs(d).filter(e => e.event === 'cta_click');
+    ok(c.length === 1 && c[0].properties.cta_id === 'inner' && !evs(d).some(e => e.event === 'outbound'), 'analytics clicks: the nearest data-cta counts once; mailto and malformed links send no outbound and never throw'); }
+  // Opt-out set in another tab of this site while this tab is open: the next track() sees it. The timer and pagehide do not.
+  { const d = runDA(); d.store['dawn-analytics-off'] = '1'; d.sb.DA.track('t', {}); d.sb.DA.flush(); d.winL.pagehide();
+    ok(d.sent.length === 0, 'analytics: opt-out from another tab → the next track() stops collection and drops the queue'); }
+  { const d = runDA(); d.store['dawn-analytics-off'] = '1'; d.winL.pagehide();
+    knownBug(d.sent.length === 0, 'analytics: opt-out set in another tab is ignored by flush() and pagehide — this tab still sends: ' + evs(d).map(e => e.event)); }
+}
+// (e) Resize: once, after the last resize event, each lesson is measured again.
+{
+  const p = runLessons('https://opendefi.dawnstudio.app/', { xyk: 900, short: 200 });
+  const pending = new Map(); let id = 0;
+  p.sb.setTimeout = f => { pending.set(++id, f); return id; }; p.sb.clearTimeout = i => pending.delete(i);
+  ok(typeof p.listeners.resize === 'function', 'resize: the page listens for it');
+  p.byId.xyk.scrollHeight = 300; p.byId.short.scrollHeight = 900;
+  p.listeners.resize(); p.listeners.resize(); p.listeners.resize();
+  ok(pending.size === 1 && p.byId.xyk.classList.contains('clamp'), 'resize: a burst of resizes leaves one pending re-measure');
+  pending.forEach(f => f());
+  ok(!p.byId.xyk.classList.contains('clamp') && p.btn('xyk').hidden, 'resize: a lesson that now fits is unclamped, its button hidden');
+  ok(p.byId.short.classList.contains('clamp') && !p.btn('short').hidden, 'resize: a lesson that no longer fits gets its preview and a visible button (never cut off with no way to open)');
+}
 
 // --- live --------------------------------------------------------------------------------
 async function live() {
