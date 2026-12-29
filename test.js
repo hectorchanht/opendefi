@@ -1201,6 +1201,125 @@ const trapLs = ls.filter(l => TR.LESSONS.includes(l.id));
   ok(p.byId.short.classList.contains('clamp') && !p.btn('short').hidden, 'resize: a lesson that no longer fits gets its preview and a visible button (never cut off with no way to open)');
 }
 
+// --- coverage burn 2026-12-29: the publish gate, the lessons.json generator's command line, the shared chrome runner ------
+// Fails if: the gate serves a repo-only file, blocks a file the page needs, or answers anything but a plain 404; `node lessons.js`
+// writes or passes a wrong lessons.json, or accepts a broken lesson; or scripts/dawn-chrome.mjs passes without a check having run.
+const os = require('os');
+const { spawnSync } = require('child_process');
+const tmpDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'opendefi-test-'));
+
+// (a) functions/_middleware.js runs on Cloudflare for every path not in _routes.json `exclude`. Same source, imports handed in.
+const ROUTES = JSON.parse(fs.readFileSync(path.join(__dirname, '_routes.json'), 'utf8'));
+const PUBLISH = JSON.parse(fs.readFileSync(path.join(__dirname, 'dawn-publish.json'), 'utf8'));
+function loadGate(routes = ROUTES, config = PUBLISH) {
+  const src = fs.readFileSync(path.join(__dirname, 'functions', '_middleware.js'), 'utf8')
+    .replace(/^import (\w+) from '\.\.\/([\w.-]+)';$/gm, (_, name, file) => 'const ' + name + ' = files[' + JSON.stringify(file) + '];')
+    .replace(/^export (?=const|function|async)/gm, '');
+  return new Function('files', src + '\nreturn { isPublic, publish, onRequest };')({ '_routes.json': routes, 'dawn-publish.json': config });
+}
+async function ask(gate, p, method = 'GET') {
+  const calls = { next: 0, assets: [] };
+  const res = await gate.onRequest({
+    request: new Request('https://opendefi.dawnstudio.app' + p, { method }),
+    env: { ASSETS: { fetch: async u => { calls.assets.push(String(u)); return new Response('NOT-FOUND-PAGE', { status: 200, headers: { 'x-from': 'assets' } }); } } },
+    next: async () => { calls.next++; return new Response('SERVED'); },
+  });
+  return { res, calls, body: await res.text() };
+}
+async function publishGate() {
+  const gate = loadGate();
+  // Every file in the repo is either on the allowlist or answers 404: nothing in between, no list of names to keep up here.
+  const walk = d => fs.readdirSync(path.join(__dirname, d), { withFileTypes: true }).flatMap(e =>
+    ['.git', '.claude', '.codegraph', 'node_modules'].includes(e.name) ? [] : e.isDirectory() ? walk(d + e.name + '/') : ['/' + d + e.name]);
+  const listed = f => ROUTES.exclude.includes(f) || (f === '/index.html' && ROUTES.exclude.includes('/')) || ROUTES.exclude.includes(f.replace(/\.html$/, ''));
+  const files = walk('');
+  const secret = files.filter(f => !listed(f));
+  ok(['/README.md', '/GRILLING.md', '/test.js', '/_routes.json', '/dawn-publish.json', '/functions/_middleware.js', '/scripts/dawn-chrome.mjs', '/.github/workflows/test.yml', '/.smoke/check-site.py'].every(f => secret.includes(f)), 'publish gate: notes, tests, workflows and tooling are not on the allowlist');
+  for (const f of secret) {
+    const { res, calls, body } = await ask(gate, f);
+    ok(res.status === 404 && calls.next === 0 && body === 'NOT-FOUND-PAGE', 'publish gate: repo-only ' + f + ' answers 404 and its content is never reached');
+  }
+  for (const f of files.filter(listed)) ok((await ask(gate, f)).calls.next === 1, 'publish gate: site file ' + f + ' is served');
+  for (const p of ROUTES.exclude.filter(p => p !== '/' && p !== '/404')) ok(files.includes(p), 'publish gate: allowlisted ' + p + ' exists in the repo');
+
+  // Whatever the page, the 404 page or the web manifest loads from this site must be published, or the site breaks silently.
+  const own = [html, fs.readFileSync(path.join(__dirname, '404.html'), 'utf8')].flatMap(h => [...h.matchAll(/(?:src|href)="(\/(?!\/)[^"#?]*)/g)].map(x => x[1]))
+    .concat([...html.matchAll(/content="https:\/\/opendefi\.dawnstudio\.app(\/[^"#?]+)"/g)].map(x => x[1]), JSON.parse(fs.readFileSync(path.join(__dirname, 'site.webmanifest'), 'utf8')).icons.map(i => i.src));
+  ok(['/space.js', '/pool.js', '/traps.js', '/lessons.json', '/og.png'].every(p => own.includes(p)), 'publish gate: the page\'s own files were found');
+  for (const p of new Set(own)) ok(gate.isPublic(p), 'publish gate: ' + p + ', which the site loads or links, is published');
+
+  for (const p of ['/', '/index', '/index.html', '/404', '/404.html', '/404/', '/?lang=zh', '/pool.js?v=1']) ok((await ask(gate, p)).calls.next === 1, 'publish gate: ' + p + ' reaches the site');
+  for (const p of ['/README', '/readme.md', '/README.md/', '/README.md?x=/pool.js', '/%52EADME.md', '//README.md', '/pool.js/../test.js', '/pool.js.map', '/pool', '/pool.jsx', '/x/pool.js', '/index.html.bak', '/.git/config', '/.env', '/functions/', '/no-such-page'])
+    ok((await ask(gate, p)).res.status === 404, 'publish gate: ' + p + ' answers 404');
+
+  const { res, calls } = await ask(gate, '/README.md?v=1');
+  ok(calls.assets.join() === 'https://opendefi.dawnstudio.app/404', 'publish gate: the refusal shows this site\'s own 404 page, not the asked-for file: ' + calls.assets);
+  ok(/^text\/html/.test(res.headers.get('content-type')) && res.headers.get('cache-control') === 'no-store' && res.headers.get('x-content-type-options') === 'nosniff' && !res.headers.has('x-from'), 'publish gate: the 404 is HTML, never cached, and copies no asset header');
+  const head = await ask(gate, '/README.md', 'HEAD');
+  ok(head.res.status === 404 && head.body === '', 'publish gate: HEAD on a repo-only file is a 404 with no body');
+  ok((await ask(gate, '/README.md', 'POST')).res.status === 404, 'publish gate: POST gets no way round');
+
+  const g2 = loadGate({ exclude: ['/', '/img/*'] }, { functions: ['/api/*', '/hook'] });
+  for (const [p, served] of [['/img/a/b.png', true], ['/imgs/a.png', false], ['/api/x', true], ['/hook', true], ['/hook/x', false], ['/hooks', false]])
+    ok(((await ask(g2, p)).calls.next === 1) === served, 'publish gate: wildcard and function rules: ' + p + (served ? ' passes' : ' answers 404'));
+}
+
+// (b) lessons.js: broken lessons stop the build, and the command line CI and the README rely on tells the truth.
+{
+  const page = (attrs, body, L = { t: ['A &amp; B', '甲'], p: ['Every figure: DawnSci il.loss', ''] }) =>
+    'const L=' + JSON.stringify(L) + ';function setLang(){}<article class="lesson"' + attrs + '>' + body + '</article>';
+  const h = '<h3><a href="#a" data-i="t">x</a></h3>';
+  const err = p => { try { LJ.build(p); return ''; } catch (e) { return e.message; } };
+  ok(/no id/.test(err(page('', h))), 'lessons.js: a lesson without an id stops the build');
+  ok(/lesson a: heading/.test(err(page(' id="a"', ''))) && /lesson a: heading/.test(err(page(' id="a"', h, {}))), 'lessons.js: a missing heading, or one with no string, stops the build and names the lesson');
+  ok(/lesson b: heading/.test(err(page(' id="b"', h))), 'lessons.js: a heading that links to another lesson stops the build');
+  const bare = LJ.build(page(' id="a"', h)).lessons[0];
+  ok(bare.label === null && bare.checked === null && bare.dawnsci === null && Array.isArray(bare.sources) && !bare.sources.length, 'lessons.js: missing label, date, sources and DawnSci line come out empty, never invented');
+  const full = LJ.build(page(' id="a" data-label="primary"', h + '<p class="pool-src" data-i="p"></p><p class="src"><a href="https://x.org/?a=1&amp;b=2" rel="x"><b>Q&amp;A</b>\n  &lt;one&gt; &amp;lt;</a></p>')).lessons[0];
+  ok(full.sources.length === 1 && full.sources[0].url === 'https://x.org/?a=1&b=2' && full.sources[0].title === 'Q&A <one> &lt;' && full.dawnsci.fn === 'il.loss', 'lessons.js: source URLs and titles are decoded exactly once: ' + JSON.stringify(full.sources));
+
+  const dir = tmpDir();
+  try {
+    const out = path.join(dir, 'lessons.json');
+    const cli = (...args) => spawnSync(process.execPath, [path.join(dir, 'lessons.js'), ...args], { cwd: os.tmpdir(), encoding: 'utf8' });
+    for (const f of ['lessons.js', 'index.html']) fs.copyFileSync(path.join(__dirname, f), path.join(dir, f));
+    let r = cli('--check');
+    ok(r.status === 1 && /stale/.test(r.stderr) && !fs.existsSync(out), 'lessons.js --check: a missing lessons.json is red, and nothing is written');
+    r = cli();
+    ok(r.status === 0 && fs.readFileSync(out, 'utf8') === ljRaw && r.stdout.includes('(' + lj.lessons.length + ' lessons)'), 'lessons.js: writes the committed file, byte for byte, from any folder');
+    ok(cli('--check').status === 0, 'lessons.js --check: green right after a write');
+    fs.writeFileSync(path.join(dir, 'index.html'), html.replace('data-label="primary"', 'data-label="secondary"'));
+    r = cli('--check');
+    ok(r.status === 1 && fs.readFileSync(out, 'utf8') === ljRaw, 'lessons.js --check: a changed page is red, and the old file is left alone');
+    fs.writeFileSync(path.join(dir, 'index.html'), '<html></html>');
+    ok(cli().status !== 0 && fs.readFileSync(out, 'utf8') === ljRaw, 'lessons.js: a broken page fails and does not overwrite the good file');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+// (c) scripts/dawn-chrome.mjs: CI trusts its exit code. The download is replaced by a stand-in component; the runner is the real one.
+{
+  const dir = tmpDir();
+  try {
+    const run = (component, args = ['check'], status = 200) => {
+      const stub = 'globalThis.fetch = async () => new Response(' + JSON.stringify(component) + ', { status: ' + status + ' });';
+      return spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(stub), path.join(__dirname, 'scripts', 'dawn-chrome.mjs'), ...args],
+        { encoding: 'utf8', env: { ...process.env, TMPDIR: dir, TEMP: dir, TMP: dir } });
+    };
+    const echo = 'console.log("dawn-chrome: OK " + JSON.stringify(process.argv.slice(2)));';
+    let r = run(echo);
+    ok(r.status === 0 && r.stdout.includes(JSON.stringify(['check', __dirname])), 'dawn-chrome: runs the fetched component on this repo and passes its OK on: ' + r.stdout + r.stderr);
+    ok(run(echo, []).stdout.includes('["check"') && run(echo, ['sync']).stdout.includes('["sync"'), 'dawn-chrome: the default is check; sync is passed on');
+    r = run(echo, ['check'], 503);
+    ok(r.status === 1 && /HTTP 503/.test(r.stderr) && !/OK/.test(r.stdout), 'dawn-chrome: a failed download is red and says why');
+    r = run('');
+    ok(r.status === 1 && /did not run/.test(r.stderr), 'dawn-chrome: a component that exits 0 without saying OK is red, never a silent pass');
+    r = run('console.error("header drifted"); process.exit(3);');
+    ok(r.status === 3 && /header drifted/.test(r.stderr), 'dawn-chrome: the component\'s failure code and message come through');
+    ok(run('process.kill(process.pid, "SIGKILL");').status === 1, 'dawn-chrome: a killed component is red');
+    ok(!fs.readdirSync(dir).some(f => f.startsWith('dawn-chrome-')), 'dawn-chrome: no downloaded copy is left behind');
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
 // --- live --------------------------------------------------------------------------------
 async function live() {
   const md5 = b => require('crypto').createHash('md5').update(b).digest('hex');
@@ -1228,7 +1347,7 @@ async function live() {
   }
 }
 
-(process.argv.includes('--live') ? live() : Promise.resolve()).catch(e => ok(false, 'live: ' + e.message)).then(() => {
+publishGate().catch(e => ok(false, 'publish gate: ' + e.message)).then(() => process.argv.includes('--live') ? live() : null).catch(e => ok(false, 'live: ' + e.message)).then(() => {
   console.log(passed + ' passed, ' + failed + ' failed' + (knownBugs ? ', ' + knownBugs + ' known bug(s) reported' : ''));
   process.exit(failed ? 1 : 0);
 });
