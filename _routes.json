@@ -17,6 +17,7 @@
     "/pool.js",
     "/site.webmanifest",
     "/space.js",
+    "/sw.js",
     "/traps.js"
   ]
 }

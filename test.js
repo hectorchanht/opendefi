@@ -1079,8 +1079,9 @@ const trapLs = ls.filter(l => TR.LESSONS.includes(l.id));
   const SRC = { 'https://dawnstudio.app/lib/dawn-space/v1/dawn-space.js': loadShared.src, [DAWNSCI_URL]: loadDawnSci.src, '/space.js': spSrc, '/pool.js': plSrc,
     '/traps.js': fs.readFileSync(path.join(__dirname, 'traps.js'), 'utf8') };
   const LANG = 'https://dawnstudio.app/lib/dawn-lang/v1/dawn-lang.js'; // carries the language across Dawn apps; tested in dawn-studio
-  const all = [...html.matchAll(/<script src="([^"]+)"/g)].map(x => x[1]), order = all.filter(u => u !== LANG);
+  const all = [...html.matchAll(/<script src="([^"]+)"/g)].map(x => x[1]), OFFLINE = 'https://dawnstudio.app/lib/dawn-offline/v1/dawn-offline.js', order = all.filter(u => u !== LANG && u !== OFFLINE); // saves the site on the device; tested in dawn-studio
   ok(all[0] === LANG, 'boot: the language carrier loads before every other script: ' + all);
+  ok(all.at(-1) === OFFLINE && /^self\.DAWN_OFFLINE = /m.test(fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8')), 'boot: the offline script loads last and sw.js lists what it saves');
   ok(order.length === 5 && order.every(u => SRC[u]), 'boot: the page loads exactly the five known scripts: ' + order);
   const byId = { 'b-en': { setAttribute() {} }, 'b-zh': { setAttribute() {} }, sp: { id: 'sp' } };
   const arts = trapLs.map(l => (byId[l.id] = trapArticle(l, 0, byId)));
